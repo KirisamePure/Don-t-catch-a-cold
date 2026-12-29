@@ -96,35 +96,109 @@ def mod_icon(canopy, handle):
     return icon.resize((128, 128), Image.NEAREST)
 
 
+def rainbow_icon(canopy):
+    """Vertical stripes that follow the panels."""
+    stripes = [0xB02E26, 0xF9801D, 0xFED83D, 0x80C71F, 0x3AB3DA, 0x3C44AA, 0x8932B8, 0xF38BAA]
+    image = canopy.copy()
+    for x in range(16):
+        for y in range(16):
+            shade, _, _, alpha = canopy.getpixel((x, y))
+            color = stripes[x // 2]
+            image.putpixel((x, y), tuple((color >> shift & 255) * shade // 255 for shift in (16, 8, 0)) + (alpha,))
+    return image
+
+
+def transparent_icon(canopy):
+    """Clear plastic with a visible outline."""
+    image = canopy.copy()
+    for x in range(16):
+        for y in range(16):
+            shade, _, _, alpha = canopy.getpixel((x, y))
+            if alpha:
+                neighbors = [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)]
+                edge = any(not (0 <= i < 16 and 0 <= j < 16) or not canopy.getpixel((i, j))[3] for i, j in neighbors)
+                image.putpixel((x, y), (shade,) * 3 + (225 if edge else 95,))
+    return image
+
+
 def model_texture():
-    """The regions have to match the constants in UmbrellaRenderer."""
-    rng = random.Random(7)
-    image = Image.new("RGBA", (64, 32))
-    for x in range(32):
-        for y in range(32):
-            shade = 236 + rng.randrange(-7, 8) + (4 if (x + y) % 2 else -4)
-            if x in (0, 31):  # seams along the ribs
-                shade -= 46
-            elif x in (1, 30):
-                shade -= 14
-            if y in (29,):  # stitches of the hem
-                shade -= 34 if x % 2 else 12
-            elif y >= 30:
-                shade -= 12
-            if y < 2:  # cap
-                shade -= 40
+    """The regions have to match the constants in UmbrellaRenderer. Plain on purpose, the colors come from the model."""
+    image = Image.new("RGBA", (32, 16))
+    for x in range(16):
+        for y in range(16):
+            shade = 236 if y >= 14 else 255 if y < 5 else 247
             image.putpixel((x, y), (shade,) * 3 + (255,))
-    for y in range(32):
-        for x in range(8):
-            metal = [150, 176, 214, 232, 214, 190, 168, 146][x] + rng.randrange(-5, 6)
-            image.putpixel((32 + x, y), (metal, metal + 3, metal + 8, 255))
-            wood = [0.78, 0.9, 1.05, 1.1, 1.0, 0.95, 0.86, 0.76][x] * (0.9 if y % 5 == 0 else 1.0) + rng.uniform(-0.05, 0.05)
-            image.putpixel((40 + x, y), tuple(int(c * wood) for c in (143, 108, 58)) + (255,))
+    for x in range(4):
+        for y in range(4):
+            image.putpixel((16 + x, y), (255, 255, 255, 255))
     for x in range(8):
         for y in range(8):
             light = x in (1, 2) and y in (1, 2, 3)
-            image.putpixel((48 + x, y), (255, 255, 255, 255) if light else (205, 222, 240, 215))
+            image.putpixel((24 + x, y), (255, 255, 255, 255) if light else (205, 222, 240, 215))
     return image
+
+
+def write_icon_model(name, texture):
+    write_json(ASSETS / f"models/item/{name}.json", {
+        "parent": "minecraft:item/generated",
+        "textures": {"layer0": f"{MOD}:item/{texture}", "layer1": f"{MOD}:item/umbrella_handle"},
+    })
+
+
+def write_item(name, icon, rgb, style=None):
+    icon_model = {"type": "minecraft:model", "model": f"{MOD}:item/{icon}"}
+    if style != "rainbow":
+        icon_model["tints"] = [{"type": "minecraft:constant", "value": rgb}]
+    held_model = {"type": f"{MOD}:umbrella", "base": f"{MOD}:item/umbrella_in_hand", "color": rgb}
+    if style:
+        held_model["style"] = style
+    write_json(ASSETS / f"items/{name}.json", {
+        "model": {
+            "type": "minecraft:select",
+            "property": "minecraft:display_context",
+            "cases": [{"when": ["gui", "ground", "fixed", "on_shelf"], "model": icon_model}],
+            "fallback": held_model,
+        },
+    })
+
+
+def write_shaped_recipe(name, canopy):
+    write_json(DATA / f"recipe/{name}.json", {
+        "type": "minecraft:crafting_shaped",
+        "category": "equipment",
+        "group": "umbrella",
+        "pattern": ["WWW", " I ", " S "],
+        "key": {"W": canopy, "I": "minecraft:iron_ingot", "S": "minecraft:stick"},
+        "result": {"id": f"{MOD}:{name}", "count": 1},
+    })
+
+
+def write_shapeless_recipe(name, result, group, ingredients):
+    write_json(DATA / f"recipe/{name}.json", {
+        "type": "minecraft:crafting_shapeless",
+        "category": "equipment",
+        "group": group,
+        "ingredients": ingredients,
+        "result": {"id": result, "count": 1},
+    })
+
+
+def write_recipe_advancement(recipe, criterion, items):
+    write_json(DATA / f"advancement/recipes/tools/{recipe}.json", {
+        "parent": "minecraft:recipes/root",
+        "criteria": {
+            criterion: {
+                "trigger": "minecraft:inventory_changed",
+                "conditions": {"items": [{"items": items}]},
+            },
+            "has_the_recipe": {
+                "trigger": "minecraft:recipe_unlocked",
+                "conditions": {"recipe": f"{MOD}:{recipe}"},
+            },
+        },
+        "requirements": [["has_the_recipe", criterion]],
+        "rewards": {"recipes": [f"{MOD}:{recipe}"]},
+    })
 
 
 def main():
@@ -134,68 +208,41 @@ def main():
     write_image(ASSETS / "textures/entity/umbrella.png", model_texture())
     write_image(ASSETS / "icon.png", mod_icon(canopy, handle))
 
-    write_json(ASSETS / "models/item/umbrella.json", {
-        "parent": "minecraft:item/generated",
-        "textures": {"layer0": f"{MOD}:item/umbrella", "layer1": f"{MOD}:item/umbrella_handle"},
-    })
+    write_image(ASSETS / "textures/item/umbrella_transparent.png", transparent_icon(canopy))
+    write_image(ASSETS / "textures/item/umbrella_rainbow.png", rainbow_icon(canopy))
+    write_icon_model("umbrella", "umbrella")
+    write_icon_model("umbrella_transparent", "umbrella_transparent")
+    write_icon_model("umbrella_rainbow", "umbrella_rainbow")
 
     english = {"message.dontcatchacold.no_crawling_with_umbrella": "I shouldn't lie down while holding an umbrella"}
     chinese = {"message.dontcatchacold.no_crawling_with_umbrella": "我不应该在打伞的时候趴下"}
+
+    dyed_umbrellas = [f"{MOD}:{color}_umbrella" for color in COLORS]
 
     for color, (rgb, english_name, chinese_name) in COLORS.items():
         name = f"{color}_umbrella"
         item = f"{MOD}:{name}"
         english[f"item.{MOD}.{name}"] = f"{english_name} Umbrella"
         chinese[f"item.{MOD}.{name}"] = f"{chinese_name}雨伞"
+        write_item(name, "umbrella", rgb)
+        write_shaped_recipe(name, f"minecraft:{color}_wool")
+        write_recipe_advancement(name, f"has_{color}_wool", f"minecraft:{color}_wool")
+        write_shapeless_recipe(f"dye_{name}", item, "umbrella_dye",
+                               [f"minecraft:{color}_dye", [other for other in dyed_umbrellas if other != item]])
+        write_recipe_advancement(f"dye_{name}", f"has_{color}_dye", f"minecraft:{color}_dye")
 
-        write_json(ASSETS / f"items/{name}.json", {
-            "model": {
-                "type": "minecraft:select",
-                "property": "minecraft:display_context",
-                "cases": [{
-                    "when": ["gui", "ground", "fixed", "on_shelf"],
-                    "model": {
-                        "type": "minecraft:model",
-                        "model": f"{MOD}:item/umbrella",
-                        "tints": [{"type": "minecraft:constant", "value": rgb}],
-                    },
-                }],
-                "fallback": {"type": f"{MOD}:umbrella", "base": f"{MOD}:item/umbrella_in_hand", "color": rgb},
-            },
-        })
+    english[f"item.{MOD}.transparent_umbrella"] = "Transparent Umbrella"
+    chinese[f"item.{MOD}.transparent_umbrella"] = "透明雨伞"
+    write_item("transparent_umbrella", "umbrella_transparent", 0xE4F4FF, "transparent")
+    write_shaped_recipe("transparent_umbrella", "minecraft:glass_pane")
+    write_recipe_advancement("transparent_umbrella", "has_glass_pane", "minecraft:glass_pane")
 
-        write_json(DATA / f"recipe/{name}.json", {
-            "type": "minecraft:crafting_shaped",
-            "category": "equipment",
-            "group": "umbrella",
-            "pattern": ["WWW", " I ", " S "],
-            "key": {"W": f"minecraft:{color}_wool", "I": "minecraft:iron_ingot", "S": "minecraft:stick"},
-            "result": {"id": item, "count": 1},
-        })
-        write_json(DATA / f"recipe/dye_{name}.json", {
-            "type": "minecraft:crafting_shapeless",
-            "category": "equipment",
-            "group": "umbrella_dye",
-            "ingredients": [f"minecraft:{color}_dye", [f"{MOD}:{other}_umbrella" for other in COLORS if other != color]],
-            "result": {"id": item, "count": 1},
-        })
-
-        for recipe, ingredient in ((name, f"{color}_wool"), (f"dye_{name}", f"{color}_dye")):
-            write_json(DATA / f"advancement/recipes/tools/{recipe}.json", {
-                "parent": "minecraft:recipes/root",
-                "criteria": {
-                    f"has_{ingredient}": {
-                        "trigger": "minecraft:inventory_changed",
-                        "conditions": {"items": [{"items": f"minecraft:{ingredient}"}]},
-                    },
-                    "has_the_recipe": {
-                        "trigger": "minecraft:recipe_unlocked",
-                        "conditions": {"recipe": f"{MOD}:{recipe}"},
-                    },
-                },
-                "requirements": [["has_the_recipe", f"has_{ingredient}"]],
-                "rewards": {"recipes": [f"{MOD}:{recipe}"]},
-            })
+    english[f"item.{MOD}.rainbow_umbrella"] = "Rainbow Umbrella"
+    chinese[f"item.{MOD}.rainbow_umbrella"] = "彩虹雨伞"
+    write_item("rainbow_umbrella", "umbrella_rainbow", 0xFFFFFF, "rainbow")
+    write_shapeless_recipe("rainbow_umbrella", f"{MOD}:rainbow_umbrella", "umbrella",
+                           [dyed_umbrellas] + [f"minecraft:{dye}_dye" for dye in ("red", "yellow", "green", "blue")])
+    write_recipe_advancement("rainbow_umbrella", "has_umbrella", dyed_umbrellas)
 
     write_json(ASSETS / "lang/en_us.json", english)
     write_json(ASSETS / "lang/zh_cn.json", chinese)

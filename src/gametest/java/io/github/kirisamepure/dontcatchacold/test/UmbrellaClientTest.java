@@ -1,10 +1,11 @@
 package io.github.kirisamepure.dontcatchacold.test;
 
 import java.lang.reflect.Field;
+import java.util.List;
 import java.util.stream.Collectors;
 
 import io.github.kirisamepure.dontcatchacold.client.rain.LensRain;
-import io.github.kirisamepure.dontcatchacold.item.ModItems;
+import io.github.kirisamepure.dontcatchacold.item.UmbrellaItem;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -45,6 +46,7 @@ public class UmbrellaClientTest implements FabricClientGameTest {
 			testRain(context, server);
 			takeColorScreenshot(context, server);
 			testCrawling(context, server);
+			testSpecialUmbrellas(context, server);
 		}
 	}
 
@@ -52,12 +54,12 @@ public class UmbrellaClientTest implements FabricClientGameTest {
 		context.runOnClient(client -> {
 			CreativeModeTabs.tryRebuildTabContents(client.level.enabledFeatures(), true, client.level.registryAccess());
 			CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.getValueOrThrow(CreativeModeTabs.TOOLS_AND_UTILITIES);
-			long umbrellas = tab.getDisplayItems().stream().filter(stack -> ModItems.UMBRELLAS.containsValue(stack.getItem())).count();
-			check(umbrellas == DyeColor.values().length, "Expected an umbrella of every color in the tools tab, found " + umbrellas);
+			long umbrellas = tab.getDisplayItems().stream().filter(stack -> stack.getItem() instanceof UmbrellaItem).count();
+			check(umbrellas == DyeColor.values().length + 2, "Expected all umbrellas in the tools tab, found " + umbrellas);
 		});
 		int recipes = world.getServer().computeOnServer(server -> (int) server.getRecipeManager().getRecipes().stream()
 			.filter(recipe -> recipe.id().location().getNamespace().equals("dontcatchacold")).count());
-		check(recipes == DyeColor.values().length * 2, "Expected 32 recipes, found " + recipes);
+		check(recipes == DyeColor.values().length * 2 + 2, "Unexpected number of recipes, found " + recipes);
 	}
 
 	private static void testRain(ClientGameTestContext context, TestServerContext server) {
@@ -107,6 +109,8 @@ public class UmbrellaClientTest implements FabricClientGameTest {
 			server.runCommand("item replace entity @a container." + (9 + color.getId()) + " with dontcatchacold:" + color.getName() + "_umbrella");
 		}
 
+		server.runCommand("item replace entity @a hotbar.3 with dontcatchacold:transparent_umbrella");
+		server.runCommand("item replace entity @a hotbar.4 with dontcatchacold:rainbow_umbrella");
 		context.waitTicks(5);
 		context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
 		context.waitTicks(2);
@@ -161,6 +165,38 @@ public class UmbrellaClientTest implements FabricClientGameTest {
 		select(context, 0);
 		context.waitTicks(10);
 		checkPoses(context, server, false, "Should not lie down after putting the umbrella away");
+	}
+
+	private static void testSpecialUmbrellas(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("weather rain");
+		server.runCommand("recipe take @a *");
+
+		for (int slot = 1; slot <= 4; slot++) {
+			String name = List.of("red", "light_blue", "transparent", "rainbow").get(slot - 1);
+			select(context, slot);
+			context.waitTicks(slot == 4 ? 20 : 60);
+			context.takeScreenshot("11_first_person_" + name);
+
+			if (slot == 4) {
+				Component name1 = getSelectedName(context);
+				context.waitTicks(10);
+				Component name2 = getSelectedName(context);
+				check(name1.getString().equals(name2.getString()) && !name1.equals(name2), "The rainbow does not move");
+				context.takeScreenshot("11_first_person_rainbow_later");
+				// The changing colors must not restart the timer of the name above the hotbar
+				context.waitTicks(40);
+				context.takeScreenshot("11_first_person_rainbow_faded");
+			}
+
+			context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+			context.waitTicks(3);
+			context.takeScreenshot("12_third_person_" + name);
+			context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+		}
+	}
+
+	private static Component getSelectedName(ClientGameTestContext context) {
+		return context.computeOnClient(client -> client.player.getMainHandItem().getHoverName());
 	}
 
 	private static void select(ClientGameTestContext context, int slot) {

@@ -29,31 +29,36 @@ public final class UmbrellaRenderer implements SpecialModelRenderer<UmbrellaRend
 	public static final UmbrellaRenderer INSTANCE = new UmbrellaRenderer();
 
 	private static final ResourceLocation TEXTURE = DontCatchACold.id("textures/entity/umbrella.png");
-	private static final float TEXTURE_WIDTH = 64.0F;
-	private static final float TEXTURE_HEIGHT = 32.0F;
-	private static final Region CANOPY = new Region(0, 0, 32, 32);
-	private static final Region METAL = new Region(32, 0, 8, 32);
-	private static final Region WOOD = new Region(40, 0, 8, 32);
-	private static final Region WATER = new Region(48, 0, 8, 8);
+	private static final float TEXTURE_WIDTH = 32.0F;
+	private static final float TEXTURE_HEIGHT = 16.0F;
+	private static final Region CANOPY = new Region(0, 0, 16, 16);
+	private static final Region PLAIN = new Region(16, 0, 4, 4);
+	private static final Region WATER = new Region(24, 0, 8, 8);
 
 	private static final int WHITE = 0xFFFFFFFF;
+	private static final int POLE_COLOR = 0xFFDCDCDC;
+	/** Colors of the vanilla dyes, one per panel. */
+	private static final int[] RAINBOW = {
+		0xFFB02E26, 0xFFF9801D, 0xFFFED83D, 0xFF80C71F, 0xFF3AB3DA, 0xFF3C44AA, 0xFF8932B8, 0xFFF38BAA
+	};
+	private static final int TRANSPARENT_ALPHA = 0x58;
+	private static final int TRANSPARENT_HEM_ALPHA = 0xA8;
 	private static final int WATER_COLOR = 0xE8D8EEFF;
 
 	private static final float TOP = 1.32F;
-	private static final int RIBS = 8;
-	/** Two per panel, so that the fabric can fold in between the ribs. */
-	private static final int SPOKES = RIBS * 2;
-	private static final int RINGS = 4;
-	private static final float SEGMENT_LENGTH = 0.24F;
-	/** Angles of the rib segments against the pole, in degrees. */
-	private static final float[] OPEN_ANGLES = {83.0F, 70.0F, 55.0F, 40.0F};
-	private static final float[] CLOSED_ANGLES = {5.0F, 3.0F, 2.0F, 1.0F};
-	private static final int STRETCHER_RING = 2;
-	private static final float STRETCHER_LENGTH = 0.46F;
-	private static final float RIB_INSET = 0.022F;
+	private static final int SPOKES = 8;
+	private static final int RINGS = 3;
+	/** From the pole to the rim: top, side and a short hem. */
+	private static final float[] SEGMENT_LENGTHS = {0.5F, 0.4F, 0.1F};
+	/** Angles of the segments against the pole, in degrees. */
+	private static final float[] OPEN_ANGLES = {76.0F, 50.0F, 12.0F};
+	private static final float[] CLOSED_ANGLES = {5.0F, 2.0F, 0.0F};
+	/** Width of a panel after each segment, relative to the widest place. Keeps the pixels of the texture square. */
+	private static final float[] PANEL_WIDTHS = {0.06F, 0.62F, 0.97F, 1.0F};
+	private static final float[] PANEL_V = {0.0F, 0.5F, 0.875F, 1.0F};
 
 	/** Beads of water along the rim, per spoke. */
-	private static final int BEADS = 3;
+	private static final int BEADS = 6;
 	private static final float FALL_DISTANCE = 0.9F;
 	private static final float MIN_WATER_DISTANCE = 0.75F;
 
@@ -75,9 +80,18 @@ public final class UmbrellaRenderer implements SpecialModelRenderer<UmbrellaRend
 
 		collector.submitCustomGeometry(poseStack, RenderType.entityCutout(TEXTURE), (pose, consumer) -> {
 			Brush brush = new Brush(pose, consumer, light, overlay);
-			drawFrame(brush, canopy);
-			drawCanopy(brush, canopy, state.color());
+			drawFrame(brush, state);
+
+			if (state.style() != UmbrellaStyle.TRANSPARENT) {
+				drawCanopy(brush, canopy, state);
+			}
 		});
+
+		if (state.style() == UmbrellaStyle.TRANSPARENT) {
+			collector.submitCustomGeometry(poseStack, RenderType.entityTranslucent(TEXTURE), (pose, consumer) ->
+				drawTransparentCanopy(new Brush(pose, consumer, light, overlay), canopy, state)
+			);
+		}
 
 		if (state.wetness() > 0.0F && state.openness() > 0.9F) {
 			Matrix4f toView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(poseStack.last().pose());
@@ -93,87 +107,100 @@ public final class UmbrellaRenderer implements SpecialModelRenderer<UmbrellaRend
 	/** Positions of the fabric as [ring][spoke], the first ring is at the pole. */
 	private static Vector3f[][] shapeCanopy(float openness) {
 		Vector3f[][] canopy = new Vector3f[RINGS + 1][SPOKES];
-		float radius = 0.03F;
+		float radius = 0.045F;
 		float y = TOP;
-		// Fabric between the ribs hangs inwards until it is stretched
-		float fold = Mth.lerp(Math.min(openness, 1.0F), 0.8F, Mth.cos(Mth.PI / RIBS) * 1.01F);
 
 		for (int ring = 0; ring <= RINGS; ring++) {
 			if (ring > 0) {
 				float angle = Mth.lerp(openness, CLOSED_ANGLES[ring - 1], OPEN_ANGLES[ring - 1]) * Mth.DEG_TO_RAD;
-				radius += SEGMENT_LENGTH * Mth.sin(angle);
-				y -= SEGMENT_LENGTH * Mth.cos(angle);
+				radius += SEGMENT_LENGTHS[ring - 1] * Mth.sin(angle);
+				y -= SEGMENT_LENGTHS[ring - 1] * Mth.cos(angle);
 			}
 
 			for (int spoke = 0; spoke < SPOKES; spoke++) {
-				boolean rib = spoke % 2 == 0;
 				float angle = Mth.TWO_PI * (spoke + 0.5F) / SPOKES;
-				float r = rib ? radius : radius * fold;
-				// Rim is curved upwards between the ribs
-				float lift = !rib && ring == RINGS ? 0.05F * openness : 0.0F;
-				canopy[ring][spoke] = new Vector3f(Mth.sin(angle) * r, y + lift, Mth.cos(angle) * r);
+				canopy[ring][spoke] = new Vector3f(Mth.sin(angle) * radius, y, Mth.cos(angle) * radius);
 			}
 		}
 
 		return canopy;
 	}
 
-	private static void drawCanopy(Brush brush, Vector3f[][] canopy, int color) {
-		int outside = ARGB.opaque(color);
-		int inside = ARGB.scaleRGB(outside, 0.82F);
+	private static void drawCanopy(Brush brush, Vector3f[][] canopy, State state) {
+		for (int spoke = 0; spoke < SPOKES; spoke++) {
+			// Every other panel is a bit darker, so that the shape is visible without any details
+			int outside = state.style() == UmbrellaStyle.RAINBOW
+				? RAINBOW[spoke] : ARGB.scaleRGB(ARGB.opaque(state.color()), spoke % 2 == 0 ? 1.0F : 0.88F);
+			int inside = ARGB.scaleRGB(outside, 0.85F);
 
-		for (int ring = 0; ring < RINGS; ring++) {
-			float v0 = (float) ring / RINGS;
-			float v1 = (float) (ring + 1) / RINGS;
-
-			for (int spoke = 0; spoke < SPOKES; spoke++) {
-				int next = (spoke + 1) % SPOKES;
-				float u0 = spoke % 2 * 0.5F;
-				float u1 = u0 + 0.5F;
-				Vector3f a = canopy[ring][spoke];
-				Vector3f b = canopy[ring + 1][spoke];
-				Vector3f c = canopy[ring + 1][next];
-				Vector3f d = canopy[ring][next];
-				brush.quad(CANOPY, outside, a, u0, v0, b, u0, v1, c, u1, v1, d, u1, v0);
-				// Light shines through the fabric, so the inside is lit like the outside
-				brush.fixedNormal = normal(a, b, c, d);
-				brush.quad(CANOPY, inside, d, u1, v0, c, u1, v1, b, u0, v1, a, u0, v0);
-				brush.fixedNormal = null;
-			}
-		}
-	}
-
-	private static void drawFrame(Brush brush, Vector3f[][] canopy) {
-		// Pole and tip
-		brush.beam(METAL, new Vector3f(0.0F, 0.1F, 0.0F), new Vector3f(0.0F, TOP + 0.02F, 0.0F), 0.016F);
-		brush.beam(METAL, new Vector3f(0.0F, TOP - 0.03F, 0.0F), new Vector3f(0.0F, TOP + 0.03F, 0.0F), 0.03F);
-		brush.beam(METAL, new Vector3f(0.0F, TOP + 0.03F, 0.0F), new Vector3f(0.0F, TOP + 0.13F, 0.0F), 0.015F);
-
-		// Handle with a hook
-		brush.beam(WOOD, new Vector3f(0.0F, -0.22F, 0.0F), new Vector3f(0.0F, 0.12F, 0.0F), 0.03F);
-		brush.beam(WOOD, new Vector3f(0.0F, -0.255F, -0.035F), new Vector3f(0.0F, -0.255F, 0.165F), 0.03F);
-		brush.beam(WOOD, new Vector3f(0.0F, -0.22F, 0.13F), new Vector3f(0.0F, -0.13F, 0.13F), 0.03F);
-
-		// The runner slides up the pole while the stretchers push the ribs outwards
-		Vector3f joint = canopy[STRETCHER_RING][0];
-		float distance = Mth.sqrt(joint.x * joint.x + joint.z * joint.z);
-		float runner = joint.y - Mth.sqrt(Math.max(0.0F, STRETCHER_LENGTH * STRETCHER_LENGTH - distance * distance));
-		brush.beam(METAL, new Vector3f(0.0F, runner - 0.05F, 0.0F), new Vector3f(0.0F, runner + 0.03F, 0.0F), 0.032F);
-
-		for (int spoke = 0; spoke < SPOKES; spoke += 2) {
 			for (int ring = 0; ring < RINGS; ring++) {
-				brush.beam(METAL, inset(canopy[ring][spoke]), inset(canopy[ring + 1][spoke]), 0.008F);
+				drawPanel(brush, canopy, ring, spoke, outside, false);
+				drawPanel(brush, canopy, ring, spoke, inside, true);
 			}
-
-			brush.beam(METAL, new Vector3f(0.0F, runner, 0.0F), inset(canopy[STRETCHER_RING][spoke]), 0.007F);
 		}
 	}
 
-	/** Moves a point of the canopy slightly below the fabric. */
-	private static Vector3f inset(Vector3f point) {
-		float radius = Mth.sqrt(point.x * point.x + point.z * point.z);
-		float scale = Math.max(0.0F, 1.0F - RIB_INSET / radius);
-		return new Vector3f(point.x * scale, point.y - RIB_INSET * 0.5F, point.z * scale);
+	/** The translucent render type shows both sides of every face, but the back is dark. So the front has to be on the side of the viewer. */
+	private static void drawTransparentCanopy(Brush brush, Vector3f[][] canopy, State state) {
+		// Shaded faces would look like dirty instead of clear plastic
+		brush.fixedNormal = new Vector3f(0.0F, 1.0F, 0.0F);
+
+		for (int spoke = 0; spoke < SPOKES; spoke++) {
+			int alpha = spoke % 2 == 0 ? TRANSPARENT_ALPHA : TRANSPARENT_ALPHA + 0x18;
+
+			for (int ring = 0; ring < RINGS; ring++) {
+				drawPanel(brush, canopy, ring, spoke, ARGB.color(ring == RINGS - 1 ? TRANSPARENT_HEM_ALPHA : alpha, state.color()), state.firstPerson());
+			}
+		}
+	}
+
+	private static void drawPanel(Brush brush, Vector3f[][] canopy, int ring, int spoke, int color, boolean inside) {
+		int next = (spoke + 1) % SPOKES;
+		Vector3f a = canopy[ring][spoke];
+		Vector3f b = canopy[ring + 1][spoke];
+		Vector3f c = canopy[ring + 1][next];
+		Vector3f d = canopy[ring][next];
+		float top = PANEL_WIDTHS[ring] * 0.5F;
+		float bottom = PANEL_WIDTHS[ring + 1] * 0.5F;
+		float v0 = PANEL_V[ring];
+		float v1 = PANEL_V[ring + 1];
+
+		if (inside) {
+			// Light shines through the fabric, so the inside is lit like the outside
+			Vector3f fixedNormal = brush.fixedNormal;
+			brush.fixedNormal = fixedNormal != null ? fixedNormal : normal(a, b, c, d);
+			brush.quad(CANOPY, color, d, 0.5F + top, v0, c, 0.5F + bottom, v1, b, 0.5F - bottom, v1, a, 0.5F - top, v0);
+			brush.fixedNormal = fixedNormal;
+		} else {
+			brush.quad(CANOPY, color, a, 0.5F - top, v0, b, 0.5F - bottom, v1, c, 0.5F + bottom, v1, d, 0.5F + top, v0);
+		}
+	}
+
+	/** Only a few plain boxes, like the models of vanilla entities. */
+	private static void drawFrame(Brush brush, State state) {
+		brush.color = POLE_COLOR;
+		brush.beam(PLAIN, new Vector3f(0.0F, 0.12F, 0.0F), new Vector3f(0.0F, TOP, 0.0F), 0.03F);
+
+		// Knob on the top
+		brush.color = handleColor(state, 0);
+		brush.beam(PLAIN, new Vector3f(0.0F, TOP - 0.03F, 0.0F), new Vector3f(0.0F, TOP + 0.09F, 0.0F), 0.05F);
+
+		// Handle: four pieces along the grip, then the hook. Only the rainbow umbrella has different colors here.
+		for (int i = 0; i < 4; i++) {
+			brush.color = handleColor(state, i);
+			brush.beam(PLAIN, new Vector3f(0.0F, 0.05F - i * 0.08F, 0.0F), new Vector3f(0.0F, 0.13F - i * 0.08F, 0.0F), 0.05F);
+		}
+
+		brush.color = handleColor(state, 4);
+		brush.beam(PLAIN, new Vector3f(0.0F, -0.24F, -0.05F), new Vector3f(0.0F, -0.24F, 0.05F), 0.05F);
+		brush.color = handleColor(state, 5);
+		brush.beam(PLAIN, new Vector3f(0.0F, -0.24F, 0.05F), new Vector3f(0.0F, -0.24F, 0.2F), 0.05F);
+		brush.color = handleColor(state, 6);
+		brush.beam(PLAIN, new Vector3f(0.0F, -0.19F, 0.15F), new Vector3f(0.0F, -0.11F, 0.15F), 0.05F);
+	}
+
+	private static int handleColor(State state, int part) {
+		return state.style() == UmbrellaStyle.RAINBOW ? RAINBOW[part] : ARGB.opaque(state.color());
 	}
 
 	private static void drawWater(Brush brush, Vector3f[][] canopy, Vector3f down, State state, Matrix4f toView) {
@@ -183,7 +210,7 @@ public final class UmbrellaRenderer implements SpecialModelRenderer<UmbrellaRend
 
 		for (int i = 0; i < SPOKES * BEADS; i++) {
 			int spoke = i / BEADS;
-			boolean rib = i % (BEADS * 2) == 0;
+			boolean rib = i % BEADS == 0;
 			Vector3f anchor = new Vector3f(rim[spoke]).lerp(rim[(spoke + 1) % SPOKES], (float) (i % BEADS) / BEADS);
 
 			if (state.firstPerson() && toView.transformPosition(anchor, new Vector3f()).z > -MIN_WATER_DISTANCE) {
@@ -252,7 +279,7 @@ public final class UmbrellaRenderer implements SpecialModelRenderer<UmbrellaRend
 	 * @param openness from 0 (closed) to 1 (open)
 	 * @param wetness from 0 to 1, how much water drips from the rim
 	 */
-	public record State(int color, float openness, float wetness, float seconds, boolean firstPerson) {
+	public record State(int color, UmbrellaStyle style, float openness, float wetness, float seconds, boolean firstPerson) {
 	}
 
 	/** An area of the texture in pixels. */

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "group": "umbrella",
+  "pattern": [
+    "WWW",
+    " I ",
+    " S "
+  ],
+  "key": {
+    "W": "minecraft:glass_pane",
+    "I": "minecraft:iron_ingot",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "dontcatchacold:transparent_umbrella",
+    "count": 1
+  }
+}

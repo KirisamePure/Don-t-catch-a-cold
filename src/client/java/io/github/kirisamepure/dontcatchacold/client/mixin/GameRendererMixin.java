@@ -1,6 +1,7 @@
 package io.github.kirisamepure.dontcatchacold.client.mixin;
 
 import io.github.kirisamepure.dontcatchacold.client.rain.LensRain;
+import io.github.kirisamepure.dontcatchacold.client.umbrella.RainbowName;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -11,6 +12,11 @@ import net.minecraft.client.renderer.GameRenderer;
 
 @Mixin(GameRenderer.class)
 abstract class GameRendererMixin {
+	@Inject(method = "render", at = @At("HEAD"))
+	private void dontcatchacold$updateRainbow(DeltaTracker deltaTracker, boolean renderLevel, CallbackInfo ci) {
+		RainbowName.nextFrame();
+	}
+
 	/** After the world and the hand, but before the GUI. */
 	@Inject(
 		method = "render",

@@ -1,0 +1,26 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": [
+          "gui",
+          "ground",
+          "fixed",
+          "on_shelf"
+        ],
+        "model": {
+          "type": "minecraft:model",
+          "model": "dontcatchacold:item/umbrella_rainbow"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "dontcatchacold:umbrella",
+      "base": "dontcatchacold:item/umbrella_in_hand",
+      "color": 16777215,
+      "style": "rainbow"
+    }
+  }
+}

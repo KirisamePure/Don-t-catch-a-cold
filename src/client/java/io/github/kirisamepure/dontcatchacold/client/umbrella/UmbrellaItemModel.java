@@ -27,10 +27,12 @@ import net.minecraft.world.item.ItemStack;
 public final class UmbrellaItemModel implements ItemModel {
 	private final ModelRenderProperties properties;
 	private final int color;
+	private final UmbrellaStyle style;
 
-	private UmbrellaItemModel(ModelRenderProperties properties, int color) {
+	private UmbrellaItemModel(ModelRenderProperties properties, int color, UmbrellaStyle style) {
 		this.properties = properties;
 		this.color = color;
+		this.style = style;
 	}
 
 	@Override
@@ -53,7 +55,7 @@ public final class UmbrellaItemModel implements ItemModel {
 		}
 
 		float seconds = level == null ? 0.0F : (level.getGameTime() % 72000L + partialTick) / 20.0F;
-		UmbrellaRenderer.State umbrella = new UmbrellaRenderer.State(this.color, openness, wetness, seconds, firstPerson);
+		UmbrellaRenderer.State umbrella = new UmbrellaRenderer.State(this.color, this.style, openness, wetness, seconds, firstPerson);
 
 		state.appendModelIdentityElement(this);
 		state.appendModelIdentityElement(umbrella);
@@ -64,10 +66,11 @@ public final class UmbrellaItemModel implements ItemModel {
 		this.properties.applyToLayer(layer, context);
 	}
 
-	public record Unbaked(ResourceLocation base, int color) implements ItemModel.Unbaked {
+	public record Unbaked(ResourceLocation base, int color, UmbrellaStyle style) implements ItemModel.Unbaked {
 		public static final MapCodec<Unbaked> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
 			ResourceLocation.CODEC.fieldOf("base").forGetter(Unbaked::base),
-			ExtraCodecs.RGB_COLOR_CODEC.fieldOf("color").forGetter(Unbaked::color)
+			ExtraCodecs.RGB_COLOR_CODEC.fieldOf("color").forGetter(Unbaked::color),
+			UmbrellaStyle.CODEC.optionalFieldOf("style", UmbrellaStyle.SOLID).forGetter(Unbaked::style)
 		).apply(instance, Unbaked::new));
 
 		@Override
@@ -79,7 +82,8 @@ public final class UmbrellaItemModel implements ItemModel {
 		public ItemModel bake(BakingContext context) {
 			ResolvedModel model = context.blockModelBaker().getModel(this.base);
 			return new UmbrellaItemModel(
-				ModelRenderProperties.fromResolvedModel(context.blockModelBaker(), model, model.getTopTextureSlots()), this.color
+				ModelRenderProperties.fromResolvedModel(context.blockModelBaker(), model, model.getTopTextureSlots()),
+				this.color, this.style
 			);
 		}
 

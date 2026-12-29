@@ -4,6 +4,8 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Stream;
 
 import io.github.kirisamepure.dontcatchacold.DontCatchACold;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
@@ -28,25 +30,32 @@ public final class ModItems {
 
 	public static final Map<DyeColor, UmbrellaItem> UMBRELLAS = registerUmbrellas();
 
+	public static final UmbrellaItem TRANSPARENT_UMBRELLA = registerUmbrella("transparent", UmbrellaItem::new);
+	public static final UmbrellaItem RAINBOW_UMBRELLA = registerUmbrella("rainbow", RainbowUmbrellaItem::new);
+
 	private ModItems() {
 	}
 
 	public static void register() {
-		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries ->
-			entries.addAfter(Items.LEAD, CREATIVE_ORDER.stream().map(color -> new ItemStack(UMBRELLAS.get(color))).toList())
-		);
+		List<ItemStack> umbrellas = Stream.concat(
+			CREATIVE_ORDER.stream().map(UMBRELLAS::get), Stream.of(TRANSPARENT_UMBRELLA, RAINBOW_UMBRELLA)
+		).map(ItemStack::new).toList();
+		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
+			.register(entries -> entries.addAfter(Items.LEAD, umbrellas));
 	}
 
 	private static Map<DyeColor, UmbrellaItem> registerUmbrellas() {
 		Map<DyeColor, UmbrellaItem> umbrellas = new EnumMap<>(DyeColor.class);
 
 		for (DyeColor color : DyeColor.values()) {
-			ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, DontCatchACold.id(color.getName() + "_umbrella"));
-			umbrellas.put(color, Registry.register(
-				BuiltInRegistries.ITEM, key, new UmbrellaItem(color, new Item.Properties().setId(key).stacksTo(1))
-			));
+			umbrellas.put(color, registerUmbrella(color.getName(), UmbrellaItem::new));
 		}
 
 		return Collections.unmodifiableMap(umbrellas);
+	}
+
+	private static UmbrellaItem registerUmbrella(String variant, Function<Item.Properties, UmbrellaItem> factory) {
+		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, DontCatchACold.id(variant + "_umbrella"));
+		return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(new Item.Properties().setId(key).stacksTo(1)));
 	}
 }
