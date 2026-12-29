@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "dontcatchacold:item/umbrella",
+    "layer1": "dontcatchacold:item/umbrella_handle"
+  }
+}

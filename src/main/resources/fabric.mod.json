@@ -1,0 +1,41 @@
+{
+	"schemaVersion": 1,
+	"id": "dontcatchacold",
+	"version": "${version}",
+	"name": "Don't Catch a Cold",
+	"description": "Raindrops on your lens when it rains, and umbrellas in all sixteen dye colors to keep them away.",
+	"authors": [
+		"KirisamePure"
+	],
+	"contact": {
+		"sources": "https://github.com/KirisamePure/Don-t-catch-a-cold",
+		"issues": "https://github.com/KirisamePure/Don-t-catch-a-cold/issues"
+	},
+	"license": "MIT",
+	"icon": "assets/dontcatchacold/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"io.github.kirisamepure.dontcatchacold.DontCatchACold"
+		],
+		"client": [
+			"io.github.kirisamepure.dontcatchacold.client.DontCatchAColdClient"
+		]
+	},
+	"mixins": [
+		"dontcatchacold.mixins.json",
+		{
+			"config": "dontcatchacold.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.17.0",
+		"minecraft": "1.21.10",
+		"java": ">=21",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"crawl": "*"
+	}
+}

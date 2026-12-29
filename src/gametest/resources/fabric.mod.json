@@ -1,0 +1,16 @@
+{
+	"schemaVersion": 1,
+	"id": "dontcatchacold-test",
+	"version": "1.0.0",
+	"name": "Don't Catch a Cold Tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"io.github.kirisamepure.dontcatchacold.test.UmbrellaClientTest"
+		]
+	},
+	"depends": {
+		"dontcatchacold": "*",
+		"crawl": "*"
+	}
+}

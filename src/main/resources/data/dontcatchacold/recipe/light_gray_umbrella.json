@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "group": "umbrella",
+  "pattern": [
+    "WWW",
+    " I ",
+    " S "
+  ],
+  "key": {
+    "W": "minecraft:light_gray_wool",
+    "I": "minecraft:iron_ingot",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "dontcatchacold:light_gray_umbrella",
+    "count": 1
+  }
+}

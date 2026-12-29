@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "group": "umbrella_dye",
+  "ingredients": [
+    "minecraft:light_blue_dye",
+    [
+      "dontcatchacold:white_umbrella",
+      "dontcatchacold:orange_umbrella",
+      "dontcatchacold:magenta_umbrella",
+      "dontcatchacold:yellow_umbrella",
+      "dontcatchacold:lime_umbrella",
+      "dontcatchacold:pink_umbrella",
+      "dontcatchacold:gray_umbrella",
+      "dontcatchacold:light_gray_umbrella",
+      "dontcatchacold:cyan_umbrella",
+      "dontcatchacold:purple_umbrella",
+      "dontcatchacold:blue_umbrella",
+      "dontcatchacold:brown_umbrella",
+      "dontcatchacold:green_umbrella",
+      "dontcatchacold:red_umbrella",
+      "dontcatchacold:black_umbrella"
+    ]
+  ],
+  "result": {
+    "id": "dontcatchacold:light_blue_umbrella",
+    "count": 1
+  }
+}
