@@ -6,6 +6,7 @@ import java.util.stream.Collectors;
 
 import io.github.kirisamepure.dontcatchacold.client.config.ClientConfig;
 import io.github.kirisamepure.dontcatchacold.client.config.ConfigScreen;
+import io.github.kirisamepure.dontcatchacold.client.rain.EyeWater;
 import io.github.kirisamepure.dontcatchacold.client.rain.LensRain;
 import io.github.kirisamepure.dontcatchacold.client.umbrella.UmbrellaAnimations;
 import io.github.kirisamepure.dontcatchacold.item.UmbrellaItem;
@@ -48,6 +49,7 @@ public class UmbrellaClientTest implements FabricClientGameTest {
 
 			testCreativeTab(context, world);
 			testRain(context, server);
+			testEyeWater(context, server);
 			testCreativeOption(context, server);
 			takeColorScreenshot(context, server);
 			testCrawling(context, server);
@@ -113,6 +115,34 @@ public class UmbrellaClientTest implements FabricClientGameTest {
 		context.waitTicks(60);
 		check(intensity(context) == 0.0F, "Drops on the lens below a roof");
 		server.runCommand("execute at @p run fill ~-2 ~3 ~-2 ~2 ~3 ~2 air");
+	}
+
+	private static void testEyeWater(ClientGameTestContext context, TestServerContext server) {
+		// Shortens the time between the blinks to at most 267 ticks
+		server.runCommand("weather thunder");
+		select(context, 0);
+		context.waitFor(client -> EyeWater.getBlur() == 1.0F, 600);
+		context.takeScreenshot("14_eye_water");
+		context.waitFor(client -> EyeWater.getLids() > 0.5F, 100);
+		context.takeScreenshot("14_eyes_closing");
+		context.waitFor(client -> EyeWater.getLids() == 1.0F, 10);
+		context.waitTick();
+		context.takeScreenshot("14_eyes_closed");
+		context.waitFor(client -> EyeWater.getLids() < 0.5F, 10);
+		context.takeScreenshot("14_eyes_opening");
+		context.waitFor(client -> EyeWater.getLids() == 0.0F && EyeWater.getBlur() == 0.0F, 10);
+
+		// Opening the umbrella ends the blur, and it does not come back
+		context.waitFor(client -> EyeWater.getBlur() > 0.5F, 600);
+		select(context, 1);
+		context.waitTicks(15);
+
+		for (int i = 0; i < 300; i++) {
+			context.waitTick();
+			check(context.computeOnClient(client -> EyeWater.getBlur() + EyeWater.getLids()) == 0.0F, "Water in the eyes below an umbrella");
+		}
+
+		select(context, 0);
 	}
 
 	private static void testCreativeOption(ClientGameTestContext context, TestServerContext server) {

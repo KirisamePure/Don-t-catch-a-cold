@@ -24,6 +24,7 @@ import net.minecraft.client.renderer.MappableRingBuffer;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.material.FogType;
 
 /** Raindrops that hit the lens and bend the picture behind them. */
@@ -64,6 +65,10 @@ public final class LensRain {
 		return intensity;
 	}
 
+	static boolean isDisabledFor(Player player) {
+		return ClientConfig.get().disableLensRainInCreative && player.isCreative();
+	}
+
 	public static void tick(Minecraft minecraft) {
 		if (minecraft.level == null || minecraft.player == null) {
 			intensity = oldIntensity = 0.0F;
@@ -83,7 +88,7 @@ public final class LensRain {
 	private static float findTargetIntensity(Minecraft minecraft) {
 		Camera camera = minecraft.gameRenderer.getMainCamera();
 
-		if (ClientConfig.get().disableLensRainInCreative && minecraft.player.isCreative()) {
+		if (isDisabledFor(minecraft.player)) {
 			return 0.0F;
 		}
 

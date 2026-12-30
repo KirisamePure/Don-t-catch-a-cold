@@ -43,7 +43,7 @@ public final class UmbrellaRenderer implements SpecialModelRenderer<UmbrellaRend
 	};
 	private static final int TRANSPARENT_ALPHA = 0x58;
 	private static final int TRANSPARENT_HEM_ALPHA = 0xA8;
-	private static final int WATER_COLOR = 0xE8D8EEFF;
+	private static final int WATER_COLOR = 0x78D8EEFF;
 
 	private static final float TOP = 1.32F;
 	private static final int SPOKES = 8;
@@ -58,8 +58,9 @@ public final class UmbrellaRenderer implements SpecialModelRenderer<UmbrellaRend
 	private static final float[] PANEL_V = {0.0F, 0.5F, 0.875F, 1.0F};
 
 	/** Beads of water along the rim, per spoke. */
-	private static final int BEADS = 6;
+	private static final int BEADS = 8;
 	private static final float FALL_DISTANCE = 0.9F;
+	private static final float FALL_SECONDS = 0.26F;
 	private static final float MIN_WATER_DISTANCE = 0.75F;
 
 	private UmbrellaRenderer() {
@@ -219,7 +220,7 @@ public final class UmbrellaRenderer implements SpecialModelRenderer<UmbrellaRend
 			}
 
 			// Water runs down along the ribs, so they drip more often
-			float period = (rib ? 0.9F : 2.2F) + random(i, 1) * (rib ? 0.7F : 2.6F);
+			float period = (rib ? 0.7F : 1.8F) + random(i, 1) * (rib ? 0.5F : 2.0F);
 			float time = state.seconds() / period + random(i, 2);
 			int cycle = Mth.floor(time);
 			float phase = time - cycle;
@@ -229,7 +230,7 @@ public final class UmbrellaRenderer implements SpecialModelRenderer<UmbrellaRend
 			}
 
 			float size = (rib ? 0.021F : 0.015F) * (0.8F + 0.4F * random(i, cycle + 4));
-			float hangTime = 1.0F - 0.42F / period;
+			float hangTime = 1.0F - FALL_SECONDS / period;
 
 			if (phase < hangTime) {
 				// Grows until it is too heavy

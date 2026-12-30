@@ -4,6 +4,7 @@ import io.github.kirisamepure.dontcatchacold.DontCatchACold;
 import io.github.kirisamepure.dontcatchacold.client.compat.CrawlClientCompat;
 import io.github.kirisamepure.dontcatchacold.client.config.ClientConfig;
 import io.github.kirisamepure.dontcatchacold.client.config.ConfigScreen;
+import io.github.kirisamepure.dontcatchacold.client.rain.EyeWater;
 import io.github.kirisamepure.dontcatchacold.client.rain.LensRain;
 import io.github.kirisamepure.dontcatchacold.client.umbrella.RainbowName;
 import io.github.kirisamepure.dontcatchacold.client.umbrella.UmbrellaAnimations;
@@ -33,5 +34,6 @@ public final class DontCatchAColdClient implements ClientModInitializer {
 		// LensRain reads how far the umbrella is opened, so the order matters
 		ClientTickEvents.END_CLIENT_TICK.register(UmbrellaAnimations::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(LensRain::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(EyeWater::tick);
 	}
 }

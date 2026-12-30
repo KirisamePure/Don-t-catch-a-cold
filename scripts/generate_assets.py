@@ -218,13 +218,13 @@ def main():
         "message.dontcatchacold.no_crawling_with_umbrella": "I shouldn't lie down while holding an umbrella",
         "options.dontcatchacold.title": "Don't Catch a Cold Options",
         "options.dontcatchacold.disable_lens_rain_in_creative": "No Raindrops in Creative Mode",
-        "options.dontcatchacold.disable_lens_rain_in_creative.tooltip": "Rain does not leave drops on your lens while you are in creative mode",
+        "options.dontcatchacold.disable_lens_rain_in_creative.tooltip": "Rain does not leave drops on your lens or get into your eyes while you are in creative mode",
     }
     chinese = {
         "message.dontcatchacold.no_crawling_with_umbrella": "我不应该在打伞的时候趴下",
         "options.dontcatchacold.title": "Don't Catch a Cold 设置",
         "options.dontcatchacold.disable_lens_rain_in_creative": "创造模式下禁用镜头雨滴",
-        "options.dontcatchacold.disable_lens_rain_in_creative.tooltip": "开启后，创造模式玩家的镜头不会沾上雨滴",
+        "options.dontcatchacold.disable_lens_rain_in_creative.tooltip": "开启后，创造模式玩家的镜头不会沾上雨滴，眼睛也不会进水",
     }
 
     dyed_umbrellas = [f"{MOD}:{color}_umbrella" for color in COLORS]

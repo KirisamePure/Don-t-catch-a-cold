@@ -1,5 +1,6 @@
 package io.github.kirisamepure.dontcatchacold.client.mixin;
 
+import io.github.kirisamepure.dontcatchacold.client.rain.EyeWater;
 import io.github.kirisamepure.dontcatchacold.client.rain.LensRain;
 import io.github.kirisamepure.dontcatchacold.client.umbrella.RainbowName;
 import org.spongepowered.asm.mixin.Mixin;
@@ -28,5 +29,6 @@ abstract class GameRendererMixin {
 	)
 	private void dontcatchacold$renderLensRain(DeltaTracker deltaTracker, boolean renderLevel, CallbackInfo ci) {
 		LensRain.render(deltaTracker);
+		EyeWater.render(deltaTracker);
 	}
 }
