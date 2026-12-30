@@ -11,6 +11,12 @@ Minecraft 1.21.10 的 Fabric 模组：下雨时镜头会沾上雨滴，打把伞
   - 打伞时镜头雨滴大幅减少，但仍会有一点点。
 - **[Crawl](https://github.com/fewizz/crawl) 联动**（可选）：打伞时不能趴下，物品栏上方会提示“我不应该在打伞的时候趴下”。头顶空间不足时仍会被迫爬行，以免卡住。
 
+## 设置
+
+安装了 [Mod Menu](https://modrinth.com/mod/modmenu) 时可在模组列表中打开设置，也可以输入客户端命令 `/dontcatchacold`，或直接编辑 `config/dontcatchacold.json`。
+
+- **创造模式下禁用镜头雨滴**（`disableLensRainInCreative`，默认开启）
+
 ## 合成
 
 ```

@@ -19,9 +19,12 @@ public final class UmbrellaAnimations {
 	/** Time for the hand to come up after switching to the umbrella. */
 	private static final int OPENING_DELAY = 4;
 	private static final int OPENING_TICKS = 9;
+	private static final int TIME_WRAP_TICKS = 72000;
 
 	private static final Map<Integer, Hands> PLAYERS = new HashMap<>();
 	private static ClientLevel level;
+	/** Unlike the game time of the level, this is never corrected by the server, which would make the drops jump. */
+	private static int ticks;
 
 	private UmbrellaAnimations() {
 	}
@@ -36,6 +39,7 @@ public final class UmbrellaAnimations {
 			return;
 		}
 
+		ticks = (ticks + 1) % TIME_WRAP_TICKS;
 		PLAYERS.keySet().removeIf(id -> !(level.getEntity(id) instanceof Player));
 
 		for (Player player : level.players()) {
@@ -46,6 +50,10 @@ public final class UmbrellaAnimations {
 			hands.main.tick(player.getMainHandItem(), slot, rainedOn);
 			hands.off.tick(player.getOffhandItem(), 0, rainedOn);
 		}
+	}
+
+	public static float getSeconds(float partialTick) {
+		return (ticks + partialTick) / 20.0F;
 	}
 
 	/** Goes from 0 to 1, and slightly above for a moment when the umbrella snaps open. */
@@ -90,13 +98,14 @@ public final class UmbrellaAnimations {
 		private Item item;
 		private int slot;
 		private int ticks;
+		private int oldTicks;
 		private float wetness;
 		private float oldWetness;
 
 		void tick(ItemStack stack, int slot, boolean rainedOn) {
 			if (!(stack.getItem() instanceof UmbrellaItem)) {
 				this.item = null;
-				this.ticks = 0;
+				this.ticks = this.oldTicks = 0;
 				this.wetness = this.oldWetness = 0.0F;
 				return;
 			}
@@ -104,8 +113,9 @@ public final class UmbrellaAnimations {
 			if (this.item != stack.getItem() || this.slot != slot) {
 				this.item = stack.getItem();
 				this.slot = slot;
-				this.ticks = 0;
+				this.ticks = this.oldTicks = 0;
 			} else {
+				this.oldTicks = this.ticks;
 				this.ticks = Math.min(this.ticks + 1, OPENING_DELAY + OPENING_TICKS);
 			}
 
@@ -115,7 +125,7 @@ public final class UmbrellaAnimations {
 		}
 
 		float openness(float partialTick) {
-			float x = Mth.clamp((this.ticks + partialTick - 1.0F - OPENING_DELAY) / OPENING_TICKS, 0.0F, 1.0F) - 1.0F;
+			float x = Mth.clamp((Mth.lerp(partialTick, this.oldTicks, this.ticks) - OPENING_DELAY) / OPENING_TICKS, 0.0F, 1.0F) - 1.0F;
 			// Ease out with a small overshoot, like a spring loaded umbrella
 			return 1.0F + 2.4F * x * x * x + 1.4F * x * x;
 		}

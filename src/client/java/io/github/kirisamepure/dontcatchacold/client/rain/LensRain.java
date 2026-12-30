@@ -14,6 +14,7 @@ import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
 import io.github.kirisamepure.dontcatchacold.DontCatchACold;
+import io.github.kirisamepure.dontcatchacold.client.config.ClientConfig;
 import io.github.kirisamepure.dontcatchacold.client.umbrella.UmbrellaAnimations;
 
 import net.minecraft.client.Camera;
@@ -81,6 +82,10 @@ public final class LensRain {
 
 	private static float findTargetIntensity(Minecraft minecraft) {
 		Camera camera = minecraft.gameRenderer.getMainCamera();
+
+		if (ClientConfig.get().disableLensRainInCreative && minecraft.player.isCreative()) {
+			return 0.0F;
+		}
 
 		// Checks the biome and the roof as well, so there are no drops in deserts, in snow or inside of houses
 		if (!camera.isInitialized() || !minecraft.level.isRainingAt(camera.getBlockPosition())) {

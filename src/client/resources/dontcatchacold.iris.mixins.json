@@ -1,0 +1,12 @@
+{
+	"required": false,
+	"package": "io.github.kirisamepure.dontcatchacold.client.mixin.iris",
+	"plugin": "io.github.kirisamepure.dontcatchacold.client.mixin.iris.IrisMixinPlugin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"HandRendererMixin"
+	],
+	"injectors": {
+		"defaultRequire": 0
+	}
+}

@@ -52,6 +52,7 @@ dependencies {
 
 	// Crawl is optional at runtime, every reference to its classes is guarded by CrawlCompat.LOADED.
 	modCompileOnly "maven.modrinth:crawl:${project.crawl_version}"
+	modCompileOnly "maven.modrinth:modmenu:${project.modmenu_version}"
 	modLocalRuntime "maven.modrinth:crawl:${project.crawl_version}"
 }
 

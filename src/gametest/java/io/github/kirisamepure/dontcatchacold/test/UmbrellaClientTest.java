@@ -4,7 +4,10 @@ import java.lang.reflect.Field;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import io.github.kirisamepure.dontcatchacold.client.config.ClientConfig;
+import io.github.kirisamepure.dontcatchacold.client.config.ConfigScreen;
 import io.github.kirisamepure.dontcatchacold.client.rain.LensRain;
+import io.github.kirisamepure.dontcatchacold.client.umbrella.UmbrellaAnimations;
 import io.github.kirisamepure.dontcatchacold.item.UmbrellaItem;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -21,6 +24,7 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -44,6 +48,7 @@ public class UmbrellaClientTest implements FabricClientGameTest {
 
 			testCreativeTab(context, world);
 			testRain(context, server);
+			testCreativeOption(context, server);
 			takeColorScreenshot(context, server);
 			testCrawling(context, server);
 			testSpecialUmbrellas(context, server);
@@ -83,6 +88,12 @@ public class UmbrellaClientTest implements FabricClientGameTest {
 		float umbrella = intensity(context);
 		check(umbrella > 0.0F && umbrella < rain * 0.25F, "Wrong amount of drops below the umbrella: " + umbrella);
 		context.takeScreenshot("04_umbrella");
+		context.runOnClient(client -> {
+			for (float partialTick = 0.0F; partialTick <= 1.0F; partialTick += 0.1F) {
+				float openness = UmbrellaAnimations.getOpenness(client.player, InteractionHand.MAIN_HAND, partialTick);
+				check(openness == 1.0F, "The open umbrella moves between ticks: " + openness);
+			}
+		});
 
 		context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 		context.waitTicks(5);
@@ -102,6 +113,29 @@ public class UmbrellaClientTest implements FabricClientGameTest {
 		context.waitTicks(60);
 		check(intensity(context) == 0.0F, "Drops on the lens below a roof");
 		server.runCommand("execute at @p run fill ~-2 ~3 ~-2 ~2 ~3 ~2 air");
+	}
+
+	private static void testCreativeOption(ClientGameTestContext context, TestServerContext server) {
+		server.runCommand("gamemode creative @a");
+		context.waitTicks(60);
+		check(intensity(context) == 0.0F, "Drops on the lens in creative mode");
+
+		context.runOnClient(client -> client.getConnection().sendCommand("dontcatchacold"));
+		context.waitForScreen(ConfigScreen.class);
+		context.takeScreenshot("13_config");
+		// The only option, below the title in the center
+		int[] window = context.computeOnClient(client -> new int[] {client.getWindow().getScreenWidth() / 2, client.getWindow().getGuiScale() * 46});
+		context.getInput().setCursorPos(window[0], window[1]);
+		context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		context.waitTick();
+		check(!ClientConfig.get().disableLensRainInCreative, "The option did not change");
+		context.setScreen(() -> null);
+		context.waitTicks(60);
+		check(intensity(context) > 0.5F, "No drops in creative mode although they are enabled");
+
+		context.runOnClient(client -> ClientConfig.get().disableLensRainInCreative = true);
+		server.runCommand("gamemode survival @a");
+		context.waitTicks(10);
 	}
 
 	private static void takeColorScreenshot(ClientGameTestContext context, TestServerContext server) {

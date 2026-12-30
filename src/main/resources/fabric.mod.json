@@ -20,12 +20,19 @@
 		],
 		"client": [
 			"io.github.kirisamepure.dontcatchacold.client.DontCatchAColdClient"
+		],
+		"modmenu": [
+			"io.github.kirisamepure.dontcatchacold.client.compat.ModMenuCompat"
 		]
 	},
 	"mixins": [
 		"dontcatchacold.mixins.json",
 		{
 			"config": "dontcatchacold.client.mixins.json",
+			"environment": "client"
+		},
+		{
+			"config": "dontcatchacold.iris.mixins.json",
 			"environment": "client"
 		}
 	],
@@ -36,6 +43,7 @@
 		"fabric-api": "*"
 	},
 	"suggests": {
-		"crawl": "*"
+		"crawl": "*",
+		"modmenu": "*"
 	}
 }

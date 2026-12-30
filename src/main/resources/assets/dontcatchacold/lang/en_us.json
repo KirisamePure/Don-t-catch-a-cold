@@ -1,5 +1,8 @@
 {
   "message.dontcatchacold.no_crawling_with_umbrella": "I shouldn't lie down while holding an umbrella",
+  "options.dontcatchacold.title": "Don't Catch a Cold Options",
+  "options.dontcatchacold.disable_lens_rain_in_creative": "No Raindrops in Creative Mode",
+  "options.dontcatchacold.disable_lens_rain_in_creative.tooltip": "Rain does not leave drops on your lens while you are in creative mode",
   "item.dontcatchacold.white_umbrella": "White Umbrella",
   "item.dontcatchacold.orange_umbrella": "Orange Umbrella",
   "item.dontcatchacold.magenta_umbrella": "Magenta Umbrella",

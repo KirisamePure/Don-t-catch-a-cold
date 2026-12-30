@@ -54,7 +54,7 @@ public final class UmbrellaItemModel implements ItemModel {
 			wetness = UmbrellaAnimations.getWetness(holder, hand, partialTick);
 		}
 
-		float seconds = level == null ? 0.0F : (level.getGameTime() % 72000L + partialTick) / 20.0F;
+		float seconds = UmbrellaAnimations.getSeconds(partialTick);
 		UmbrellaRenderer.State umbrella = new UmbrellaRenderer.State(this.color, this.style, openness, wetness, seconds, firstPerson);
 
 		state.appendModelIdentityElement(this);
