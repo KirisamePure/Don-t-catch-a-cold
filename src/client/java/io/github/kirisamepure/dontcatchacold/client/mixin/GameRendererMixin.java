@@ -14,8 +14,9 @@ import net.minecraft.client.renderer.GameRenderer;
 @Mixin(GameRenderer.class)
 abstract class GameRendererMixin {
 	@Inject(method = "render", at = @At("HEAD"))
-	private void dontcatchacold$updateRainbow(DeltaTracker deltaTracker, boolean renderLevel, CallbackInfo ci) {
+	private void dontcatchacold$beforeFrame(DeltaTracker deltaTracker, boolean renderLevel, CallbackInfo ci) {
 		RainbowName.nextFrame();
+		EyeWater.turnPlayer(deltaTracker);
 	}
 
 	/** After the world and the hand, but before the GUI. */

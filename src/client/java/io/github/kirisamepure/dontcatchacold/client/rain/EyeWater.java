@@ -27,16 +27,24 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 
-/** Without an umbrella, rain gets into the eyes from time to time: the view becomes blurry until the player blinks. */
+/** Without an umbrella, rain gets into the eyes from time to time: the player flinches and the view is blurry until they blink. */
 public final class EyeWater {
 	/** Time in the rain until the next water gets into the eyes. Passes faster in a thunderstorm. */
 	private static final int MIN_INTERVAL = 160;
 	private static final int MAX_INTERVAL = 400;
 	private static final float THUNDER_SPEED = 1.5F;
 
-	private static final int BLURRING_TICKS = 20;
-	private static final int MIN_BLURRY_TICKS = 15;
-	private static final int MAX_BLURRY_TICKS = 40;
+	/** Time in which the view turns away, and how far in degrees. */
+	private static final float FLINCH_TICKS = 3.0F;
+	private static final float MIN_FLINCH_YAW = 4.0F;
+	private static final float MAX_FLINCH_YAW = 9.0F;
+	private static final float MIN_FLINCH_PITCH = 1.5F;
+	private static final float MAX_FLINCH_PITCH = 4.5F;
+	/** Entity.turn expects the movement of the mouse. */
+	private static final float DEGREES_PER_TURN = 0.15F;
+
+	private static final int MIN_BLURRY_TICKS = 8;
+	private static final int MAX_BLURRY_TICKS = 20;
 	private static final int CLOSING_TICKS = 3;
 	private static final int CLOSED_TICKS = 2;
 	private static final int OPENING_TICKS = 5;
@@ -76,6 +84,10 @@ public final class EyeWater {
 	/** Ticks since the water got into the eyes, or -1. */
 	private static int age = -1;
 	private static int blinkStart;
+	private static float flinchYaw;
+	private static float flinchPitch;
+	/** How much of the flinch has already been added to the rotation of the player, from 0 to 1. */
+	private static float flinched;
 	private static int ticks;
 	private static float blur;
 	private static float oldBlur;
@@ -136,7 +148,12 @@ public final class EyeWater {
 			}
 
 			age = 0;
-			blinkStart = BLURRING_TICKS + RANDOM.nextIntBetweenInclusive(MIN_BLURRY_TICKS, MAX_BLURRY_TICKS);
+			blinkStart = RANDOM.nextIntBetweenInclusive(MIN_BLURRY_TICKS, MAX_BLURRY_TICKS);
+			flinchYaw = randomAngle(MIN_FLINCH_YAW, MAX_FLINCH_YAW);
+			flinchPitch = randomAngle(MIN_FLINCH_PITCH, MAX_FLINCH_PITCH);
+			flinched = 0.0F;
+			// Blurry at once
+			oldBlur = 1.0F;
 		}
 
 		age++;
@@ -144,7 +161,7 @@ public final class EyeWater {
 		int opening = blink - CLOSING_TICKS - CLOSED_TICKS;
 
 		if (opening <= 0) {
-			blur = (float) Mth.smoothstep(Math.min(1.0, (double) age / BLURRING_TICKS));
+			blur = 1.0F;
 			lids = Mth.clamp((float) blink / CLOSING_TICKS, 0.0F, 1.0F);
 		} else {
 			// The blink wipes the water away
@@ -164,6 +181,31 @@ public final class EyeWater {
 			&& player.isAlive() && !player.isSpectator() && !player.isUnderWater()
 			&& !LensRain.isDisabledFor(player)
 			&& UmbrellaAnimations.getCover(player) <= 0.0F;
+	}
+
+	private static float randomAngle(float min, float max) {
+		float angle = Mth.randomBetween(RANDOM, min, max);
+		return RANDOM.nextBoolean() ? angle : -angle;
+	}
+
+	/** Called for every frame. Turns the player in small steps like the mouse does, so they can still look around meanwhile. */
+	public static void turnPlayer(DeltaTracker deltaTracker) {
+		LocalPlayer player = Minecraft.getInstance().player;
+
+		if (player == null || age < 0 || flinched >= 1.0F) {
+			return;
+		}
+
+		float time = age - 1 + deltaTracker.getGameTimeDeltaPartialTick(false);
+		float remaining = 1.0F - Mth.clamp(time / FLINCH_TICKS, 0.0F, 1.0F);
+		// Starts fast and slows down
+		float progress = 1.0F - remaining * remaining;
+		float step = (progress - flinched) / DEGREES_PER_TURN;
+
+		if (step > 0.0F) {
+			player.turn(flinchYaw * step, flinchPitch * step);
+			flinched = progress;
+		}
 	}
 
 	private static float nextInterval() {

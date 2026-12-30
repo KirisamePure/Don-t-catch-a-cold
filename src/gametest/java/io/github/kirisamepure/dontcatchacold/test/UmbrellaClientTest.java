@@ -25,11 +25,13 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.phys.Vec2;
 
 /** Runs in a real client: ./gradlew runClientGameTest. The screenshots end up in build/run/clientGameTest/screenshots. */
 @SuppressWarnings("UnstableApiUsage")
@@ -121,7 +123,17 @@ public class UmbrellaClientTest implements FabricClientGameTest {
 		// Shortens the time between the blinks to at most 267 ticks
 		server.runCommand("weather thunder");
 		select(context, 0);
-		context.waitFor(client -> EyeWater.getBlur() == 1.0F, 600);
+		Vec2 before = context.computeOnClient(client -> client.player.getRotationVector());
+		context.waitFor(client -> EyeWater.getBlur() > 0.0F, 600);
+		check(context.computeOnClient(client -> EyeWater.getBlur()) == 1.0F, "The view should be blurry at once");
+		float first = turned(context, before);
+		context.waitTicks(2);
+		float second = turned(context, before);
+		context.waitTicks(3);
+		float last = turned(context, before);
+		check(first < second && second <= last && last > 4.0F && last < 10.5F, "Wrong flinch: " + first + ", " + second + ", " + last);
+		context.waitTick();
+		check(turned(context, before) == last, "The view still turns after the flinch");
 		context.takeScreenshot("14_eye_water");
 		context.waitFor(client -> EyeWater.getLids() > 0.5F, 100);
 		context.takeScreenshot("14_eyes_closing");
@@ -143,6 +155,10 @@ public class UmbrellaClientTest implements FabricClientGameTest {
 		}
 
 		select(context, 0);
+	}
+
+	private static float turned(ClientGameTestContext context, Vec2 before) {
+		return context.computeOnClient(client -> Mth.sqrt(client.player.getRotationVector().distanceToSqr(before)));
 	}
 
 	private static void testCreativeOption(ClientGameTestContext context, TestServerContext server) {
