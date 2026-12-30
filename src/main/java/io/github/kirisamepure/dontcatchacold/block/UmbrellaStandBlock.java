@@ -52,9 +52,12 @@ public class UmbrellaStandBlock extends HorizontalDirectionalBlock implements En
 
 	/** In pixels, for a stand that faces north. */
 	private static final double ROW_BORDER = 7.0;
-	private static final double FRONT_HEIGHT = 6.0;
-	private static final double BACK_HEIGHT = 12.0;
-	private static final double UMBRELLA_RADIUS = 2.5;
+	private static final double FRONT_HEIGHT = 8.0;
+	private static final double BACK_HEIGHT = 16.0;
+	private static final double FRONT_UMBRELLA_HEIGHT = 15.0;
+	/** Higher than the block, see UmbrellaStandPicker. The server ignores clicks above 24. */
+	private static final double BACK_UMBRELLA_HEIGHT = 23.0;
+	private static final double UMBRELLA_RADIUS = 3.0;
 
 	private static final VoxelShape[] CELLS = new VoxelShape[SLOTS];
 	private static final VoxelShape[] UMBRELLAS = new VoxelShape[SLOTS];
@@ -72,7 +75,8 @@ public class UmbrellaStandBlock extends HorizontalDirectionalBlock implements En
 				? Block.box(x - 4.0, 0.0, ROW_BORDER, x + 4.0, BACK_HEIGHT, 16.0)
 				: Block.box(x - 4.0, 0.0, 0.0, x + 4.0, FRONT_HEIGHT, ROW_BORDER);
 			UMBRELLAS[slot] = Block.box(
-				x - UMBRELLA_RADIUS, 1.0, z - UMBRELLA_RADIUS, x + UMBRELLA_RADIUS, isBack(slot) ? 16.0 : 12.0, z + UMBRELLA_RADIUS
+				x - UMBRELLA_RADIUS, 1.0, z - UMBRELLA_RADIUS,
+				x + UMBRELLA_RADIUS, isBack(slot) ? BACK_UMBRELLA_HEIGHT : FRONT_UMBRELLA_HEIGHT, z + UMBRELLA_RADIUS
 			);
 			frame = Shapes.or(frame, CELLS[slot]);
 		}

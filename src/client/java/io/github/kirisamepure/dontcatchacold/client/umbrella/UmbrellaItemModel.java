@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.item.ModelRenderProperties;
 import net.minecraft.client.resources.model.ResolvedModel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ItemOwner;
 import net.minecraft.world.entity.LivingEntity;
@@ -25,6 +26,8 @@ import net.minecraft.world.item.ItemStack;
  * The display transforms come from the base model.
  */
 public final class UmbrellaItemModel implements ItemModel {
+	private static final float RAIN_WETNESS = 0.7F;
+
 	private final ModelRenderProperties properties;
 	private final int color;
 	private final UmbrellaStyle style;
@@ -55,6 +58,11 @@ public final class UmbrellaItemModel implements ItemModel {
 		} else if (context == ItemDisplayContext.NONE) {
 			// In an umbrella stand
 			openness = 0.0F;
+		}
+
+		if (level != null) {
+			// The streams have gaps in normal rain
+			wetness *= Mth.lerp(level.getThunderLevel(partialTick), RAIN_WETNESS, 1.0F);
 		}
 
 		float seconds = UmbrellaAnimations.getSeconds(partialTick);

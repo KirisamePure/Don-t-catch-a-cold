@@ -58,10 +58,21 @@ public final class UmbrellaRenderer implements SpecialModelRenderer<UmbrellaRend
 	private static final float[] PANEL_WIDTHS = {0.06F, 0.62F, 0.97F, 1.0F};
 	private static final float[] PANEL_V = {0.0F, 0.5F, 0.875F, 1.0F};
 
-	/** Beads of water along the rim, per spoke. */
-	private static final int BEADS = 8;
-	private static final float FALL_DISTANCE = 0.9F;
-	private static final float FALL_SECONDS = 0.26F;
+	/**
+	 * In heavy rain the water runs down the ribs and drips from their ends, one drop closely after the other.
+	 * Only a few drops fall from the fabric between them.
+	 */
+	private static final int RIB_STREAMS = 3;
+	private static final int PANEL_STREAMS = 1;
+	private static final int STREAMS = RIB_STREAMS + PANEL_STREAMS;
+	/** Short time in which a drop swells at the rim. */
+	private static final float SWELL_SECONDS = 0.1F;
+	private static final float FALL_SECONDS = 0.3F;
+	/** In blocks per second. Drops reach the ground at the end of the time. */
+	private static final float START_SPEED = 2.5F;
+	private static final float GRAVITY = 28.0F;
+	/** Fast drops look like long streaks. */
+	private static final float STREAK_SECONDS = 0.028F;
 	private static final float MIN_WATER_DISTANCE = 0.75F;
 
 	private UmbrellaRenderer() {
@@ -210,38 +221,41 @@ public final class UmbrellaRenderer implements SpecialModelRenderer<UmbrellaRend
 		brush.color = WATER_COLOR;
 		brush.fixedNormal = new Vector3f(0.0F, 1.0F, 0.0F);
 
-		for (int i = 0; i < SPOKES * BEADS; i++) {
-			int spoke = i / BEADS;
-			boolean rib = i % BEADS == 0;
-			Vector3f anchor = new Vector3f(rim[spoke]).lerp(rim[(spoke + 1) % SPOKES], (float) (i % BEADS) / BEADS);
+		for (int i = 0; i < SPOKES * STREAMS; i++) {
+			int spoke = i / STREAMS;
+			boolean rib = i % STREAMS < RIB_STREAMS;
+			float period = rib ? 0.5F + 0.25F * random(i, 1) : 1.3F + 1.2F * random(i, 1);
+			float time = state.seconds() / period + random(i, 2);
+			int cycle = Mth.floor(time);
+
+			if (random(i, cycle + 3) > state.wetness()) {
+				continue;
+			}
+
+			// Not in a regular rhythm: every drop starts at another moment of its cycle
+			float age = (time - cycle) * period - random(i, cycle + 4) * (period - SWELL_SECONDS - FALL_SECONDS);
+
+			if (age < 0.0F || age > SWELL_SECONDS + FALL_SECONDS) {
+				continue;
+			}
+
+			float place = rib ? 0.0F : 0.15F + 0.7F * random(i, cycle + 5);
+			Vector3f anchor = new Vector3f(rim[spoke]).lerp(rim[(spoke + 1) % SPOKES], place);
 
 			if (state.firstPerson() && toView.transformPosition(anchor, new Vector3f()).z > -MIN_WATER_DISTANCE) {
 				// Would cover too much of the view
 				continue;
 			}
 
-			// Water runs down along the ribs, so they drip more often
-			float period = (rib ? 0.7F : 1.8F) + random(i, 1) * (rib ? 0.5F : 2.0F);
-			float time = state.seconds() / period + random(i, 2);
-			int cycle = Mth.floor(time);
-			float phase = time - cycle;
+			float width = (rib ? 0.008F : 0.0065F) * (0.8F + 0.4F * random(i, cycle + 6));
+			float fall = age - SWELL_SECONDS;
 
-			if (random(i, cycle + 3) > state.wetness()) {
-				continue;
-			}
-
-			float width = rib ? 0.0085F : 0.0065F;
-			float length = (rib ? 0.22F : 0.16F) * (0.7F + 0.6F * random(i, cycle + 4));
-			float hangTime = 1.0F - FALL_SECONDS / period;
-
-			if (phase < hangTime) {
-				// Grows until it is too heavy
-				float grown = Mth.sqrt(phase / hangTime);
-				drop(brush, anchor, down, width, length * 0.4F * grown);
+			if (fall < 0.0F) {
+				drop(brush, anchor, down, width, width * 4.0F * age / SWELL_SECONDS);
 			} else {
-				float fall = (phase - hangTime) / (1.0F - hangTime);
-				Vector3f position = new Vector3f(down).mul(FALL_DISTANCE * fall * fall).add(anchor);
-				drop(brush, position, down, width, length * (0.4F + 0.6F * fall));
+				float speed = START_SPEED + GRAVITY * fall;
+				Vector3f position = new Vector3f(down).mul(START_SPEED * fall + 0.5F * GRAVITY * fall * fall).add(anchor);
+				drop(brush, position, down, width, speed * STREAK_SECONDS);
 			}
 		}
 	}

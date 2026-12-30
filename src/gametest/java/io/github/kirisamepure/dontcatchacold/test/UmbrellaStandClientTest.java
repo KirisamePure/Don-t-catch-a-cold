@@ -61,7 +61,7 @@ public class UmbrellaStandClientTest implements FabricClientGameTest {
 				String item = "dontcatchacold:" + UMBRELLAS[next++] + "_umbrella";
 				server.runCommand("item replace entity @a hotbar.0 with " + item);
 				context.waitTicks(2);
-				click(context, slotPosition(half, facing, slot, UmbrellaStandBlock.isBack(slot) ? 0.74 : 0.37));
+				click(context, slotPosition(half, facing, slot, UmbrellaStandBlock.isBack(slot) ? 0.98 : 0.49));
 				String found = context.computeOnClient(client -> getStand(client.level.getBlockEntity(half)).getItem(slot).getItem().toString());
 				check(found.equals(item), "Expected " + item + " in slot " + slot + " (" + facing + "), found " + found);
 				check(context.computeOnClient(client -> client.player.getMainHandItem().isEmpty()), "The umbrella is still in the hand");
@@ -69,17 +69,17 @@ public class UmbrellaStandClientTest implements FabricClientGameTest {
 		}
 
 		// The outline should be around the handle in the center
-		context.runOnClient(client -> client.player.lookAt(EntityAnchorArgument.Anchor.EYES, slotPosition(left, facing, 2, 0.95)));
+		context.runOnClient(client -> client.player.lookAt(EntityAnchorArgument.Anchor.EYES, slotPosition(left, facing, 2, 1.38)));
 		context.waitTicks(3);
 		context.takeScreenshot("21_stand_" + facing.getName());
 
 		// Take one from each row, by its handle
-		click(context, slotPosition(right, facing, 0, 0.72));
+		click(context, slotPosition(right, facing, 0, 0.88));
 		check(context.computeOnClient(client -> client.player.getMainHandItem().getItem() instanceof UmbrellaItem), "No umbrella taken from the front");
 		check(context.computeOnClient(client -> getStand(client.level.getBlockEntity(right)).getOccupiedSlots()) == 0b1110, "Wrong umbrella taken from the front");
 		context.runOnClient(client -> client.player.getInventory().setSelectedSlot(1));
 		context.waitTicks(3);
-		click(context, slotPosition(left, facing, 3, 0.97));
+		click(context, slotPosition(left, facing, 3, 1.38));
 		check(context.computeOnClient(client -> getStand(client.level.getBlockEntity(left)).getOccupiedSlots()) == 0b0111, "Wrong umbrella taken from the back");
 		context.runOnClient(client -> client.player.getInventory().setSelectedSlot(2));
 		context.waitTicks(10);
