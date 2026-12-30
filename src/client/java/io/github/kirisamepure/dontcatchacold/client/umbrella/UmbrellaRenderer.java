@@ -43,9 +43,10 @@ public final class UmbrellaRenderer implements SpecialModelRenderer<UmbrellaRend
 	};
 	private static final int TRANSPARENT_ALPHA = 0x58;
 	private static final int TRANSPARENT_HEM_ALPHA = 0xA8;
-	private static final int WATER_COLOR = 0x78D8EEFF;
+	/** Thin streaks like the rain of vanilla, but a bit brighter to be visible in front of it. */
+	private static final int WATER_COLOR = 0xA0B4CEFA;
 
-	private static final float TOP = 1.32F;
+	static final float TOP = 1.32F;
 	private static final int SPOKES = 8;
 	private static final int RINGS = 3;
 	/** From the pole to the rim: top, side and a short hem. */
@@ -229,23 +230,24 @@ public final class UmbrellaRenderer implements SpecialModelRenderer<UmbrellaRend
 				continue;
 			}
 
-			float size = (rib ? 0.021F : 0.015F) * (0.8F + 0.4F * random(i, cycle + 4));
+			float width = rib ? 0.0085F : 0.0065F;
+			float length = (rib ? 0.22F : 0.16F) * (0.7F + 0.6F * random(i, cycle + 4));
 			float hangTime = 1.0F - FALL_SECONDS / period;
 
 			if (phase < hangTime) {
 				// Grows until it is too heavy
 				float grown = Mth.sqrt(phase / hangTime);
-				drop(brush, anchor, down, size * grown, size * grown * 1.3F);
+				drop(brush, anchor, down, width, length * 0.4F * grown);
 			} else {
 				float fall = (phase - hangTime) / (1.0F - hangTime);
 				Vector3f position = new Vector3f(down).mul(FALL_DISTANCE * fall * fall).add(anchor);
-				drop(brush, position, down, size * 0.8F, size * (1.4F + 2.0F * fall));
+				drop(brush, position, down, width, length * (0.4F + 0.6F * fall));
 			}
 		}
 	}
 
-	private static void drop(Brush brush, Vector3f top, Vector3f down, float halfWidth, float halfLength) {
-		brush.beam(WATER, top, new Vector3f(down).mul(halfLength * 2.0F).add(top), halfWidth);
+	private static void drop(Brush brush, Vector3f top, Vector3f down, float halfWidth, float length) {
+		brush.beam(WATER, top, new Vector3f(down).mul(length).add(top), halfWidth);
 	}
 
 	/** Direction of the falling drops in the space of the model. The first person hand moves with the view, so there it is the bottom of the screen. */

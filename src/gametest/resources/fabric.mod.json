@@ -6,7 +6,8 @@
 	"environment": "*",
 	"entrypoints": {
 		"fabric-client-gametest": [
-			"io.github.kirisamepure.dontcatchacold.test.UmbrellaClientTest"
+			"io.github.kirisamepure.dontcatchacold.test.UmbrellaClientTest",
+			"io.github.kirisamepure.dontcatchacold.test.UmbrellaStandClientTest"
 		]
 	},
 	"depends": {

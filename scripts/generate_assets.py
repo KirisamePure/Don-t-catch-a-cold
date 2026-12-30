@@ -133,9 +133,148 @@ def model_texture():
             image.putpixel((16 + x, y), (255, 255, 255, 255))
     for x in range(8):
         for y in range(8):
-            light = x in (1, 2) and y in (1, 2, 3)
-            image.putpixel((24 + x, y), (255, 255, 255, 255) if light else (205, 222, 240, 215))
+            # A streak of rain that fades out towards its upper end
+            image.putpixel((24 + x, y), (255, 255, 255, 255 - y * 26))
     return image
+
+
+METAL = f"{MOD}:block/umbrella_stand"
+SIGN = f"{MOD}:block/umbrella_stand_sign"
+
+
+def stand_textures():
+    metal = Image.new("RGBA", (16, 16))
+    rng = random.Random(7)
+    for x in range(16):
+        for y in range(16):
+            shade = rng.choice((0, 0, 0, 3, 5, -3))
+            metal.putpixel((x, y), (68 + shade, 71 + shade, 78 + shade, 255))
+
+    # The sign goes over both halves: three umbrellas on the left and two lines of "text" on the right
+    sign = Image.new("RGBA", (32, 32), (38, 40, 45, 255))
+    umbrella = [".###.", "#####", "..#..", "..#..", ".##.."]
+    for start in (2, 8):
+        for y, row in enumerate(umbrella):
+            for x, char in enumerate(row):
+                if char == "#":
+                    sign.putpixel((start + x, y), (232, 236, 240, 255))
+    for y, columns in ((1, "####.###.####"), (3, "###.#####.##.")):
+        for x, char in enumerate(columns):
+            if char == "#":
+                sign.putpixel((17 + x, y), (232, 236, 240, 255))
+    return metal, sign
+
+
+def stand_half(left):
+    """Boxes of one half as (from, to), for a stand that faces north. The outer side of the left half is at x = 16."""
+    boxes = [
+        ((0, 0, 0), (16, 1, 16)),
+        # Posts at the outer side
+        ((15, 1, 0), (16, 5, 1)),
+        ((15, 1, 7), (16, 11, 8)),
+        ((15, 1, 15), (16, 11, 16)),
+        # Upper frame of the front row and of the back row
+        ((0, 5, 0), (16, 6, 1)),
+        ((15, 5, 1), (16, 6, 7)),
+        ((0, 11, 7), (16, 12, 8)),
+        ((0, 11, 15), (16, 12, 16)),
+        ((15, 11, 8), (16, 12, 15)),
+        ((0, 4, 15.25), (15, 5, 15.75)),
+        # Grid between the umbrellas. The part at x = 0 is shared by both halves
+        ((7.5, 5.25, 1), (8.5, 5.75, 7)),
+        ((0, 5.25, 1), (0.5, 5.75, 7)),
+        ((7.5, 11.25, 8), (8.5, 11.75, 15)),
+        ((0, 11.25, 8), (0.5, 11.75, 15)),
+        # Sign
+        ((0, 6, 7.25), (15, 11, 7.75)),
+    ]
+    # Bars at the front
+    boxes += [((x, 1, 0.25), (x + 0.5, 5, 0.75)) for x in (0.75, 2.75, 4.75, 6.75, 8.75, 10.75, 12.75)]
+    if not left:
+        boxes = [((16 - b[0], a[1], a[2]), (16 - a[0], b[1], b[2])) for a, b in boxes]
+    return boxes
+
+
+def stand_elements(left, offset=0):
+    elements = []
+    for start, end in stand_half(left):
+        width, height, depth = (b - a for a, b in zip(start, end))
+        sizes = {"north": (width, height), "south": (width, height), "east": (depth, height), "west": (depth, height),
+                 "up": (width, depth), "down": (width, depth)}
+        faces = {side: {"uv": [0, 0, *size], "texture": "#metal"} for side, size in sizes.items()}
+        if height == 5 and depth == 0.5:
+            # 32 pixels for both halves. The left edge of the texture is at the outer side of the left half
+            u = 0.5 if left else 8
+            faces["north"] = {"uv": [u, 0, u + 7.5, 2.5], "texture": "#sign"}
+        if start[1] == 0:
+            faces["down"]["cullface"] = "down"
+        elements.append({
+            "from": [start[0] + offset, start[1], start[2]],
+            "to": [end[0] + offset, end[1], end[2]],
+            "faces": faces,
+        })
+    return elements
+
+
+def write_stand():
+    metal, sign = stand_textures()
+    write_image(ASSETS / "textures/block/umbrella_stand.png", metal)
+    write_image(ASSETS / "textures/block/umbrella_stand_sign.png", sign)
+    textures = {"metal": METAL, "sign": SIGN, "particle": METAL}
+
+    for part in ("left", "right"):
+        write_json(ASSETS / f"models/block/umbrella_stand_{part}.json", {
+            "parent": "minecraft:block/block", "textures": textures, "elements": stand_elements(part == "left"),
+        })
+
+    # Both halves for the inventory
+    write_json(ASSETS / "models/item/umbrella_stand.json", {
+        "parent": "minecraft:block/block",
+        "textures": textures,
+        "elements": stand_elements(True, 8) + stand_elements(False, -8),
+        "display": {
+            "gui": {"rotation": [25, 205, 0], "translation": [0, 1.5, 0], "scale": [0.5, 0.5, 0.5]},
+            "ground": {"translation": [0, 3, 0], "scale": [0.2, 0.2, 0.2]},
+            "fixed": {"rotation": [0, 180, 0], "scale": [0.45, 0.45, 0.45]},
+            "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.3, 0.3, 0.3]},
+            "firstperson_righthand": {"rotation": [0, 200, 0], "scale": [0.3, 0.3, 0.3]},
+            "firstperson_lefthand": {"rotation": [0, 160, 0], "scale": [0.3, 0.3, 0.3]},
+        },
+    })
+    write_json(ASSETS / "items/umbrella_stand.json", {
+        "model": {"type": "minecraft:model", "model": f"{MOD}:item/umbrella_stand"},
+    })
+
+    variants = {}
+    for facing, rotation in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
+        for part in ("left", "right"):
+            variant = {"model": f"{MOD}:block/umbrella_stand_{part}"}
+            if rotation:
+                variant["y"] = rotation
+            variants[f"facing={facing},part={part}"] = variant
+    write_json(ASSETS / "blockstates/umbrella_stand.json", {"variants": variants})
+
+    # The umbrellas inside are dropped by the block entities
+    write_json(DATA / "loot_table/blocks/umbrella_stand.json", {
+        "type": "minecraft:block",
+        "pools": [{
+            "rolls": 1,
+            "entries": [{"type": "minecraft:item", "name": f"{MOD}:umbrella_stand"}],
+            "conditions": [
+                {"condition": "minecraft:block_state_property", "block": f"{MOD}:umbrella_stand", "properties": {"part": "left"}},
+                {"condition": "minecraft:survives_explosion"},
+            ],
+        }],
+    })
+    write_json(DATA.parent / "minecraft/tags/block/mineable/pickaxe.json", {"values": [f"{MOD}:umbrella_stand"]})
+    write_json(DATA / "recipe/umbrella_stand.json", {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "pattern": ["B B", "BBB", "III"],
+        "key": {"B": "minecraft:iron_bars", "I": "minecraft:iron_ingot"},
+        "result": {"id": f"{MOD}:umbrella_stand", "count": 1},
+    })
+    write_recipe_advancement("umbrella_stand", "has_iron_bars", "minecraft:iron_bars")
 
 
 def write_icon_model(name, texture):
@@ -226,6 +365,10 @@ def main():
         "options.dontcatchacold.disable_lens_rain_in_creative": "创造模式下禁用镜头雨滴",
         "options.dontcatchacold.disable_lens_rain_in_creative.tooltip": "开启后，创造模式玩家的镜头不会沾上雨滴，眼睛也不会进水",
     }
+
+    write_stand()
+    english[f"block.{MOD}.umbrella_stand"] = "Umbrella Stand"
+    chinese[f"block.{MOD}.umbrella_stand"] = "雨伞架"
 
     dyed_umbrellas = [f"{MOD}:{color}_umbrella" for color in COLORS]
 

@@ -29,10 +29,11 @@ import net.minecraft.util.RandomSource;
 
 /** Without an umbrella, rain gets into the eyes from time to time: the player flinches and the view is blurry until they blink. */
 public final class EyeWater {
-	/** Time in the rain until the next water gets into the eyes. Passes faster in a thunderstorm. */
+	/** Time in the rain until the next water gets into the eyes. Passes faster in a thunderstorm and while sprinting. */
 	private static final int MIN_INTERVAL = 160;
 	private static final int MAX_INTERVAL = 400;
-	private static final float THUNDER_SPEED = 1.5F;
+	private static final float THUNDER_SPEED = 2.5F;
+	private static final float SPRINTING_SPEED = 1.6F;
 
 	/** Time in which the view turns away, and how far in degrees. */
 	private static final float FLINCH_TICKS = 3.0F;
@@ -45,9 +46,9 @@ public final class EyeWater {
 
 	private static final int MIN_BLURRY_TICKS = 8;
 	private static final int MAX_BLURRY_TICKS = 20;
-	private static final int CLOSING_TICKS = 3;
-	private static final int CLOSED_TICKS = 2;
-	private static final int OPENING_TICKS = 5;
+	private static final int CLOSING_TICKS = 2;
+	private static final int CLOSED_TICKS = 1;
+	private static final int OPENING_TICKS = 3;
 	/** What is left of the blur when the eyes start to open again. */
 	private static final float BLUR_AFTER_BLINK = 0.5F;
 	/** Per tick, when an umbrella ends the effect early. */
@@ -140,7 +141,8 @@ public final class EyeWater {
 
 			// Checks the biome and the roof as well
 			if (minecraft.level.isRainingAt(BlockPos.containing(player.getEyePosition()))) {
-				countdown -= Mth.lerp(minecraft.level.getThunderLevel(1.0F), 1.0F, THUNDER_SPEED);
+				countdown -= Mth.lerp(minecraft.level.getThunderLevel(1.0F), 1.0F, THUNDER_SPEED)
+					* (player.isSprinting() ? SPRINTING_SPEED : 1.0F);
 			}
 
 			if (countdown > 0.0F) {

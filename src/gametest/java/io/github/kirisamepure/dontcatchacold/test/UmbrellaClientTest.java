@@ -68,7 +68,7 @@ public class UmbrellaClientTest implements FabricClientGameTest {
 		});
 		int recipes = world.getServer().computeOnServer(server -> (int) server.getRecipeManager().getRecipes().stream()
 			.filter(recipe -> recipe.id().location().getNamespace().equals("dontcatchacold")).count());
-		check(recipes == DyeColor.values().length * 2 + 2, "Unexpected number of recipes, found " + recipes);
+		check(recipes == DyeColor.values().length * 2 + 3, "Unexpected number of recipes, found " + recipes);
 	}
 
 	private static void testRain(ClientGameTestContext context, TestServerContext server) {

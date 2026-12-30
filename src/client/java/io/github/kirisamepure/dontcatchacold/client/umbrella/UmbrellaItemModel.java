@@ -52,6 +52,9 @@ public final class UmbrellaItemModel implements ItemModel {
 				? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
 			openness = UmbrellaAnimations.getOpenness(holder, hand, partialTick);
 			wetness = UmbrellaAnimations.getWetness(holder, hand, partialTick);
+		} else if (context == ItemDisplayContext.NONE) {
+			// In an umbrella stand
+			openness = 0.0F;
 		}
 
 		float seconds = UmbrellaAnimations.getSeconds(partialTick);
