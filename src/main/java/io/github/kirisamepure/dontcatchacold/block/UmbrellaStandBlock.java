@@ -52,11 +52,11 @@ public class UmbrellaStandBlock extends HorizontalDirectionalBlock implements En
 
 	/** In pixels, for a stand that faces north. */
 	private static final double ROW_BORDER = 7.0;
-	private static final double FRONT_HEIGHT = 8.0;
-	private static final double BACK_HEIGHT = 16.0;
-	private static final double FRONT_UMBRELLA_HEIGHT = 15.0;
-	/** Higher than the block, see UmbrellaStandPicker. The server ignores clicks above 24. */
-	private static final double BACK_UMBRELLA_HEIGHT = 23.0;
+	private static final double FRONT_HEIGHT = 10.0;
+	private static final double BACK_HEIGHT = 24.0;
+	private static final double FRONT_UMBRELLA_HEIGHT = 18.0;
+	/** Higher than the block, see UmbrellaStandPicker. */
+	private static final double BACK_UMBRELLA_HEIGHT = 31.0;
 	private static final double UMBRELLA_RADIUS = 3.0;
 
 	private static final VoxelShape[] CELLS = new VoxelShape[SLOTS];
@@ -264,12 +264,19 @@ public class UmbrellaStandBlock extends HorizontalDirectionalBlock implements En
 			BlockState half = state.setValue(PART, part);
 			BlockPos partner = context.getClickedPos().relative(getPartnerDirection(half));
 
-			if (context.getLevel().getBlockState(partner).canBeReplaced(context) && context.getLevel().getWorldBorder().isWithinBounds(partner)) {
+			if (canBePlaced(context, partner) && canBePlaced(context, context.getClickedPos())) {
 				return half;
 			}
 		}
 
 		return null;
+	}
+
+	/** The stand is higher than a block, so it needs some space above. */
+	private static boolean canBePlaced(BlockPlaceContext context, BlockPos pos) {
+		Level level = context.getLevel();
+		return level.getWorldBorder().isWithinBounds(pos)
+			&& level.getBlockState(pos).canBeReplaced(context) && level.getBlockState(pos.above()).canBeReplaced(context);
 	}
 
 	@Override

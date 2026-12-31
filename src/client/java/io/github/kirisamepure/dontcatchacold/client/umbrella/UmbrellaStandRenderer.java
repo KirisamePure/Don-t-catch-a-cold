@@ -25,10 +25,10 @@ public final class UmbrellaStandRenderer implements BlockEntityRenderer<Umbrella
 	/** Top of the knob, which is at the bottom here. */
 	private static final float UMBRELLA_TOP = UmbrellaRenderer.TOP + 0.09F;
 	/** Small umbrellas in the front row, long ones in the back row. A bit thicker than usual to look less fragile. */
-	private static final float FRONT_LENGTH = 0.51F;
+	private static final float FRONT_LENGTH = 0.625F;
 	private static final float FRONT_WIDTH = 1.25F;
-	private static final float BACK_LENGTH = 0.8F;
-	private static final float BACK_WIDTH = 1.5F;
+	private static final float BACK_LENGTH = 1.1F;
+	private static final float BACK_WIDTH = 1.7F;
 
 	private final ItemModelResolver itemModelResolver;
 

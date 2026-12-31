@@ -157,8 +157,8 @@ def stand_textures():
         for y, row in enumerate(umbrella):
             for x, char in enumerate(row):
                 if char == "#":
-                    sign.putpixel((start + x, y), (232, 236, 240, 255))
-    for y, columns in ((1, "####.###.####"), (3, "###.#####.##.")):
+                    sign.putpixel((start + x, y + 1), (232, 236, 240, 255))
+    for y, columns in ((2, "####.###.####"), (4, "###.#####.##.")):
         for x, char in enumerate(columns):
             if char == "#":
                 sign.putpixel((17 + x, y), (232, 236, 240, 255))
@@ -170,26 +170,26 @@ def stand_half(left):
     boxes = [
         ((0, 0, 0), (16, 1, 16)),
         # Posts at the outer side
-        ((15, 1, 0), (16, 7, 1)),
-        ((15, 1, 7), (16, 15, 8)),
-        ((15, 1, 15), (16, 15, 16)),
+        ((15, 1, 0), (16, 9, 1)),
+        ((15, 1, 7), (16, 23, 8)),
+        ((15, 1, 15), (16, 23, 16)),
         # Upper frame of the front row and of the back row
-        ((0, 7, 0), (16, 8, 1)),
-        ((15, 7, 1), (16, 8, 7)),
-        ((0, 15, 7), (16, 16, 8)),
-        ((0, 15, 15), (16, 16, 16)),
-        ((15, 15, 8), (16, 16, 15)),
-        ((0, 6, 15.25), (15, 7, 15.75)),
+        ((0, 9, 0), (16, 10, 1)),
+        ((15, 9, 1), (16, 10, 7)),
+        ((0, 23, 7), (16, 24, 8)),
+        ((0, 23, 15), (16, 24, 16)),
+        ((15, 23, 8), (16, 24, 15)),
+        ((0, 9, 15.25), (15, 10, 15.75)),
         # Grid between the umbrellas. The part at x = 0 is shared by both halves
-        ((7.5, 7.25, 1), (8.5, 7.75, 7)),
-        ((0, 7.25, 1), (0.5, 7.75, 7)),
-        ((7.5, 15.25, 8), (8.5, 15.75, 15)),
-        ((0, 15.25, 8), (0.5, 15.75, 15)),
+        ((7.5, 9.25, 1), (8.5, 9.75, 7)),
+        ((0, 9.25, 1), (0.5, 9.75, 7)),
+        ((7.5, 23.25, 8), (8.5, 23.75, 15)),
+        ((0, 23.25, 8), (0.5, 23.75, 15)),
         # Sign
-        ((0, 10, 7.25), (15, 15, 7.75)),
+        ((0, 16, 7.25), (15, 23, 7.75)),
     ]
     # Bars at the front
-    boxes += [((x, 1, 0.25), (x + 0.5, 7, 0.75)) for x in (0.75, 2.75, 4.75, 6.75, 8.75, 10.75, 12.75)]
+    boxes += [((x, 1, 0.25), (x + 0.5, 9, 0.75)) for x in (0.75, 2.75, 4.75, 6.75, 8.75, 10.75, 12.75)]
     if not left:
         boxes = [((16 - b[0], a[1], a[2]), (16 - a[0], b[1], b[2])) for a, b in boxes]
     return boxes
@@ -201,11 +201,11 @@ def stand_elements(left, offset=0):
         width, height, depth = (b - a for a, b in zip(start, end))
         sizes = {"north": (width, height), "south": (width, height), "east": (depth, height), "west": (depth, height),
                  "up": (width, depth), "down": (width, depth)}
-        faces = {side: {"uv": [0, 0, *size], "texture": "#metal"} for side, size in sizes.items()}
-        if height == 5 and depth == 0.5:
+        faces = {side: {"uv": [0, 0, *(min(length, 16) for length in size)], "texture": "#metal"} for side, size in sizes.items()}
+        if height == 7 and depth == 0.5:
             # 32 pixels for both halves. The left edge of the texture is at the outer side of the left half
             u = 0.5 if left else 8
-            faces["north"] = {"uv": [u, 0, u + 7.5, 2.5], "texture": "#sign"}
+            faces["north"] = {"uv": [u, 0, u + 7.5, 3.5], "texture": "#sign"}
         if start[1] == 0:
             faces["down"]["cullface"] = "down"
         elements.append({
@@ -233,7 +233,7 @@ def write_stand():
         "textures": textures,
         "elements": stand_elements(True, 8) + stand_elements(False, -8),
         "display": {
-            "gui": {"rotation": [25, 205, 0], "translation": [0, 0.5, 0], "scale": [0.48, 0.48, 0.48]},
+            "gui": {"rotation": [25, 205, 0], "translation": [0, -1.5, 0], "scale": [0.42, 0.42, 0.42]},
             "ground": {"translation": [0, 3, 0], "scale": [0.2, 0.2, 0.2]},
             "fixed": {"rotation": [0, 180, 0], "scale": [0.45, 0.45, 0.45]},
             "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.3, 0.3, 0.3]},

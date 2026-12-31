@@ -39,7 +39,7 @@ public class UmbrellaStandClientTest implements FabricClientGameTest {
 
 	private static void testStand(ClientGameTestContext context, TestServerContext server, BlockPos left, Direction facing) {
 		BlockPos right = left.relative(facing.getCounterClockWise());
-		Vec3 front = Vec3.atBottomCenterOf(left).add(Vec3.atBottomCenterOf(right)).scale(0.5).add(facing.getUnitVec3().scale(1.7));
+		Vec3 front = Vec3.atBottomCenterOf(left).add(Vec3.atBottomCenterOf(right)).scale(0.5).add(facing.getUnitVec3().scale(2.2));
 		server.runCommand("tp @a %f %f %f".formatted(front.x, front.y, front.z));
 		server.runCommand("clear @a");
 		server.runCommand("item replace entity @a hotbar.0 with dontcatchacold:umbrella_stand");
@@ -61,7 +61,7 @@ public class UmbrellaStandClientTest implements FabricClientGameTest {
 				String item = "dontcatchacold:" + UMBRELLAS[next++] + "_umbrella";
 				server.runCommand("item replace entity @a hotbar.0 with " + item);
 				context.waitTicks(2);
-				click(context, slotPosition(half, facing, slot, UmbrellaStandBlock.isBack(slot) ? 0.98 : 0.49));
+				click(context, slotPosition(half, facing, slot, UmbrellaStandBlock.isBack(slot) ? 1.45 : 0.6));
 				String found = context.computeOnClient(client -> getStand(client.level.getBlockEntity(half)).getItem(slot).getItem().toString());
 				check(found.equals(item), "Expected " + item + " in slot " + slot + " (" + facing + "), found " + found);
 				check(context.computeOnClient(client -> client.player.getMainHandItem().isEmpty()), "The umbrella is still in the hand");
@@ -69,17 +69,32 @@ public class UmbrellaStandClientTest implements FabricClientGameTest {
 		}
 
 		// The outline should be around the handle in the center
-		context.runOnClient(client -> client.player.lookAt(EntityAnchorArgument.Anchor.EYES, slotPosition(left, facing, 2, 1.38)));
+		context.runOnClient(client -> client.player.lookAt(EntityAnchorArgument.Anchor.EYES, slotPosition(left, facing, 2, 1.88)));
 		context.waitTicks(3);
 		context.takeScreenshot("21_stand_" + facing.getName());
 
+		if (facing == Direction.NORTH) {
+			Vec3 side = front.add(facing.getUnitVec3().scale(0.8)).add(facing.getClockWise().getUnitVec3().scale(1.5));
+			server.runCommand("tp @a %f %f %f".formatted(side.x, side.y, side.z));
+			context.waitTicks(5);
+			context.runOnClient(client -> {
+				client.player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(right));
+				client.options.hideGui = true;
+			});
+			context.waitTicks(3);
+			context.takeScreenshot("23_stand_overview");
+			context.runOnClient(client -> client.options.hideGui = false);
+			server.runCommand("tp @a %f %f %f".formatted(front.x, front.y, front.z));
+			context.waitTicks(5);
+		}
+
 		// Take one from each row, by its handle
-		click(context, slotPosition(right, facing, 0, 0.88));
+		click(context, slotPosition(right, facing, 0, 1.08));
 		check(context.computeOnClient(client -> client.player.getMainHandItem().getItem() instanceof UmbrellaItem), "No umbrella taken from the front");
 		check(context.computeOnClient(client -> getStand(client.level.getBlockEntity(right)).getOccupiedSlots()) == 0b1110, "Wrong umbrella taken from the front");
 		context.runOnClient(client -> client.player.getInventory().setSelectedSlot(1));
 		context.waitTicks(3);
-		click(context, slotPosition(left, facing, 3, 1.38));
+		click(context, slotPosition(left, facing, 3, 1.88));
 		check(context.computeOnClient(client -> getStand(client.level.getBlockEntity(left)).getOccupiedSlots()) == 0b0111, "Wrong umbrella taken from the back");
 		context.runOnClient(client -> client.player.getInventory().setSelectedSlot(2));
 		context.waitTicks(10);
