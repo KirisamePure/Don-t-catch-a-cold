@@ -42,7 +42,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Two blocks wide. Each half has its own block entity with four umbrellas: two in the low front row and two in the back row.
+ * Two blocks wide. Each half has its own block entity with four umbrellas: two in the front row and two in the back row.
  * Slots are numbered from the right to the left when looking at the front, the front row comes first.
  */
 public class UmbrellaStandBlock extends HorizontalDirectionalBlock implements EntityBlock {
@@ -51,12 +51,10 @@ public class UmbrellaStandBlock extends HorizontalDirectionalBlock implements En
 	public static final int SLOTS = 4;
 
 	/** In pixels, for a stand that faces north. */
-	private static final double ROW_BORDER = 7.0;
-	private static final double FRONT_HEIGHT = 10.0;
-	private static final double BACK_HEIGHT = 24.0;
-	private static final double FRONT_UMBRELLA_HEIGHT = 18.0;
+	private static final double ROW_BORDER = 7.5;
+	private static final double HEIGHT = 24.0;
 	/** Higher than the block, see UmbrellaStandPicker. */
-	private static final double BACK_UMBRELLA_HEIGHT = 31.0;
+	private static final double UMBRELLA_HEIGHT = 31.0;
 	private static final double UMBRELLA_RADIUS = 3.0;
 
 	private static final VoxelShape[] CELLS = new VoxelShape[SLOTS];
@@ -72,11 +70,10 @@ public class UmbrellaStandBlock extends HorizontalDirectionalBlock implements En
 			double x = slotX(slot) * 16.0;
 			double z = slotZ(slot) * 16.0;
 			CELLS[slot] = isBack(slot)
-				? Block.box(x - 4.0, 0.0, ROW_BORDER, x + 4.0, BACK_HEIGHT, 16.0)
-				: Block.box(x - 4.0, 0.0, 0.0, x + 4.0, FRONT_HEIGHT, ROW_BORDER);
+				? Block.box(x - 4.0, 0.0, ROW_BORDER, x + 4.0, HEIGHT, 16.0)
+				: Block.box(x - 4.0, 0.0, 0.0, x + 4.0, HEIGHT, ROW_BORDER);
 			UMBRELLAS[slot] = Block.box(
-				x - UMBRELLA_RADIUS, 1.0, z - UMBRELLA_RADIUS,
-				x + UMBRELLA_RADIUS, isBack(slot) ? BACK_UMBRELLA_HEIGHT : FRONT_UMBRELLA_HEIGHT, z + UMBRELLA_RADIUS
+				x - UMBRELLA_RADIUS, 1.0, z - UMBRELLA_RADIUS, x + UMBRELLA_RADIUS, UMBRELLA_HEIGHT, z + UMBRELLA_RADIUS
 			);
 			frame = Shapes.or(frame, CELLS[slot]);
 		}
@@ -135,7 +132,7 @@ public class UmbrellaStandBlock extends HorizontalDirectionalBlock implements En
 		return (isBack(slot) ? 11.5F : 4.0F) / 16.0F;
 	}
 
-	public static int getSlot(BlockState state, BlockHitResult hit) {
+	private static int getSlot(BlockState state, BlockHitResult hit) {
 		// A bit below the surface, because the front of the back row is exactly on the border
 		Vec3 inside = hit.getLocation().subtract(Vec3.atCenterOf(hit.getBlockPos())).subtract(hit.getDirection().getUnitVec3().scale(0.01));
 		double x;
@@ -163,10 +160,20 @@ public class UmbrellaStandBlock extends HorizontalDirectionalBlock implements En
 		return (z + 0.5 >= ROW_BORDER / 16.0 ? 2 : 0) + (x > 0.0 ? 1 : 0);
 	}
 
+	/**
+	 * The slot that a click is for. One row hides the other one, so if there is nothing to do in the targeted row,
+	 * it is the slot behind: the next free cell with an umbrella in the hand, and the next umbrella without.
+	 */
+	public static int getSlot(BlockState state, BlockHitResult hit, UmbrellaStandBlockEntity stand, Player player) {
+		int slot = getSlot(state, hit);
+		int behind = slot ^ 2;
+		boolean wantsEmpty = UmbrellaItem.isHeldBy(player);
+		return stand.getItem(slot).isEmpty() != wantsEmpty && stand.getItem(behind).isEmpty() == wantsEmpty ? behind : slot;
+	}
+
 	/** What a click on this slot is for: the umbrella, or the empty cell. */
-	public static VoxelShape getSlotShape(BlockState state, BlockGetter level, BlockPos pos, int slot) {
-		boolean occupied = level.getBlockEntity(pos) instanceof UmbrellaStandBlockEntity stand && !stand.getItem(slot).isEmpty();
-		return Shapes.rotateHorizontal(occupied ? UMBRELLAS[slot] : CELLS[slot]).get(state.getValue(FACING));
+	public static VoxelShape getSlotShape(BlockState state, UmbrellaStandBlockEntity stand, int slot) {
+		return Shapes.rotateHorizontal(stand.getItem(slot).isEmpty() ? CELLS[slot] : UMBRELLAS[slot]).get(state.getValue(FACING));
 	}
 
 	@Override
@@ -177,7 +184,7 @@ public class UmbrellaStandBlock extends HorizontalDirectionalBlock implements En
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		}
 
-		int slot = getSlot(state, hit);
+		int slot = getSlot(state, hit, stand, player);
 
 		if (!stand.getItem(slot).isEmpty()) {
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
@@ -199,7 +206,7 @@ public class UmbrellaStandBlock extends HorizontalDirectionalBlock implements En
 			return InteractionResult.PASS;
 		}
 
-		int slot = getSlot(state, hit);
+		int slot = getSlot(state, hit, stand, player);
 
 		if (stand.getItem(slot).isEmpty()) {
 			return InteractionResult.PASS;

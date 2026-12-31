@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
 /**
- * The back row is higher than a block. Vanilla only checks the shapes of the blocks that
+ * The stand and its umbrellas are higher than a block. Vanilla only checks the shapes of the blocks that
  * the line of sight goes through, so it would miss them.
  */
 public final class UmbrellaStandPicker {

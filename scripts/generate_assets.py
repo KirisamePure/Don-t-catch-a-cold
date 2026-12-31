@@ -139,10 +139,9 @@ def model_texture():
 
 
 METAL = f"{MOD}:block/umbrella_stand"
-SIGN = f"{MOD}:block/umbrella_stand_sign"
 
 
-def stand_textures():
+def stand_texture():
     metal = Image.new("RGBA", (16, 16))
     rng = random.Random(7)
     for x in range(16):
@@ -150,19 +149,7 @@ def stand_textures():
             shade = rng.choice((0, 0, 0, 3, 5, -3))
             metal.putpixel((x, y), (68 + shade, 71 + shade, 78 + shade, 255))
 
-    # The sign goes over both halves: three umbrellas on the left and two lines of "text" on the right
-    sign = Image.new("RGBA", (32, 32), (38, 40, 45, 255))
-    umbrella = [".###.", "#####", "..#..", "..#..", ".##.."]
-    for start in (2, 8):
-        for y, row in enumerate(umbrella):
-            for x, char in enumerate(row):
-                if char == "#":
-                    sign.putpixel((start + x, y + 1), (232, 236, 240, 255))
-    for y, columns in ((2, "####.###.####"), (4, "###.#####.##.")):
-        for x, char in enumerate(columns):
-            if char == "#":
-                sign.putpixel((17 + x, y), (232, 236, 240, 255))
-    return metal, sign
+    return metal
 
 
 def stand_half(left):
@@ -170,26 +157,26 @@ def stand_half(left):
     boxes = [
         ((0, 0, 0), (16, 1, 16)),
         # Posts at the outer side
-        ((15, 1, 0), (16, 9, 1)),
-        ((15, 1, 7), (16, 23, 8)),
+        ((15, 1, 0), (16, 23, 1)),
         ((15, 1, 15), (16, 23, 16)),
-        # Upper frame of the front row and of the back row
-        ((0, 9, 0), (16, 10, 1)),
-        ((15, 9, 1), (16, 10, 7)),
-        ((0, 23, 7), (16, 24, 8)),
+        # Frame at the top
+        ((0, 23, 0), (16, 24, 1)),
         ((0, 23, 15), (16, 24, 16)),
-        ((15, 23, 8), (16, 24, 15)),
-        ((0, 9, 15.25), (15, 10, 15.75)),
+        ((15, 23, 1), (16, 24, 15)),
+        # Rails between the two layers of bars
+        ((0, 11, 0), (15, 12, 1)),
+        ((0, 11, 15), (15, 12, 16)),
+        ((15, 11, 1), (16, 12, 15)),
         # Grid between the umbrellas. The part at x = 0 is shared by both halves
-        ((7.5, 9.25, 1), (8.5, 9.75, 7)),
-        ((0, 9.25, 1), (0.5, 9.75, 7)),
+        ((0, 23.25, 7), (15, 23.75, 8)),
+        ((7.5, 23.25, 1), (8.5, 23.75, 7)),
         ((7.5, 23.25, 8), (8.5, 23.75, 15)),
+        ((0, 23.25, 1), (0.5, 23.75, 7)),
         ((0, 23.25, 8), (0.5, 23.75, 15)),
-        # Sign
-        ((0, 16, 7.25), (15, 23, 7.75)),
     ]
     # Bars at the front
-    boxes += [((x, 1, 0.25), (x + 0.5, 9, 0.75)) for x in (0.75, 2.75, 4.75, 6.75, 8.75, 10.75, 12.75)]
+    for x in (0.75, 2.75, 4.75, 6.75, 8.75, 10.75, 12.75):
+        boxes += [((x, 1, 0.25), (x + 0.5, 11, 0.75)), ((x, 12, 0.25), (x + 0.5, 23, 0.75))]
     if not left:
         boxes = [((16 - b[0], a[1], a[2]), (16 - a[0], b[1], b[2])) for a, b in boxes]
     return boxes
@@ -202,10 +189,6 @@ def stand_elements(left, offset=0):
         sizes = {"north": (width, height), "south": (width, height), "east": (depth, height), "west": (depth, height),
                  "up": (width, depth), "down": (width, depth)}
         faces = {side: {"uv": [0, 0, *(min(length, 16) for length in size)], "texture": "#metal"} for side, size in sizes.items()}
-        if height == 7 and depth == 0.5:
-            # 32 pixels for both halves. The left edge of the texture is at the outer side of the left half
-            u = 0.5 if left else 8
-            faces["north"] = {"uv": [u, 0, u + 7.5, 3.5], "texture": "#sign"}
         if start[1] == 0:
             faces["down"]["cullface"] = "down"
         elements.append({
@@ -217,10 +200,8 @@ def stand_elements(left, offset=0):
 
 
 def write_stand():
-    metal, sign = stand_textures()
-    write_image(ASSETS / "textures/block/umbrella_stand.png", metal)
-    write_image(ASSETS / "textures/block/umbrella_stand_sign.png", sign)
-    textures = {"metal": METAL, "sign": SIGN, "particle": METAL}
+    write_image(ASSETS / "textures/block/umbrella_stand.png", stand_texture())
+    textures = {"metal": METAL, "particle": METAL}
 
     for part in ("left", "right"):
         write_json(ASSETS / f"models/block/umbrella_stand_{part}.json", {

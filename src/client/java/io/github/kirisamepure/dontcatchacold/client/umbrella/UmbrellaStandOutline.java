@@ -1,10 +1,12 @@
 package io.github.kirisamepure.dontcatchacold.client.umbrella;
 
 import io.github.kirisamepure.dontcatchacold.block.UmbrellaStandBlock;
+import io.github.kirisamepure.dontcatchacold.block.UmbrellaStandBlockEntity;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldExtractionContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import org.jetbrains.annotations.Nullable;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.state.BlockOutlineRenderState;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -28,10 +30,12 @@ public final class UmbrellaStandOutline {
 
 		BlockState state = context.world().getBlockState(hit.getBlockPos());
 
-		if (state.getBlock() instanceof UmbrellaStandBlock) {
+		if (state.getBlock() instanceof UmbrellaStandBlock && Minecraft.getInstance().player != null
+			&& context.world().getBlockEntity(hit.getBlockPos()) instanceof UmbrellaStandBlockEntity stand) {
+			int slot = UmbrellaStandBlock.getSlot(state, hit, stand, Minecraft.getInstance().player);
 			context.worldState().blockOutlineRenderState = new BlockOutlineRenderState(
 				outline.pos(), outline.isTranslucent(), outline.highContrast(),
-				UmbrellaStandBlock.getSlotShape(state, context.world(), hit.getBlockPos(), UmbrellaStandBlock.getSlot(state, hit))
+				UmbrellaStandBlock.getSlotShape(state, stand, slot)
 			);
 		}
 	}

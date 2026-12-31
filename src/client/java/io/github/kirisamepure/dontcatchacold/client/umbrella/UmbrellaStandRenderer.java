@@ -24,11 +24,11 @@ public final class UmbrellaStandRenderer implements BlockEntityRenderer<Umbrella
 	private static final float BOTTOM = 1.0F / 16.0F;
 	/** Top of the knob, which is at the bottom here. */
 	private static final float UMBRELLA_TOP = UmbrellaRenderer.TOP + 0.09F;
-	/** Small umbrellas in the front row, long ones in the back row. A bit thicker than usual to look less fragile. */
-	private static final float FRONT_LENGTH = 0.625F;
-	private static final float FRONT_WIDTH = 1.25F;
-	private static final float BACK_LENGTH = 1.1F;
-	private static final float BACK_WIDTH = 1.7F;
+	/** A bit thicker than usual to look less fragile. */
+	private static final float LENGTH = 1.1F;
+	private static final float WIDTH = 1.5F;
+	/** The hooks point diagonally, so that they do not touch the other umbrellas. */
+	private static final float ROTATION = 45.0F;
 
 	private final ItemModelResolver itemModelResolver;
 
@@ -67,12 +67,11 @@ public final class UmbrellaStandRenderer implements BlockEntityRenderer<Umbrella
 				continue;
 			}
 
-			float length = UmbrellaStandBlock.isBack(slot) ? BACK_LENGTH : FRONT_LENGTH;
-			float width = UmbrellaStandBlock.isBack(slot) ? BACK_WIDTH : FRONT_WIDTH;
 			poseStack.pushPose();
-			poseStack.translate(UmbrellaStandBlock.slotX(slot), BOTTOM + UMBRELLA_TOP * length, UmbrellaStandBlock.slotZ(slot));
+			poseStack.translate(UmbrellaStandBlock.slotX(slot), BOTTOM + UMBRELLA_TOP * LENGTH, UmbrellaStandBlock.slotZ(slot));
 			poseStack.mulPose(Axis.XP.rotationDegrees(180.0F));
-			poseStack.scale(width, length, width);
+			poseStack.mulPose(Axis.YP.rotationDegrees(ROTATION));
+			poseStack.scale(WIDTH, LENGTH, WIDTH);
 			state.umbrellas[slot].submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
 			poseStack.popPose();
 		}
